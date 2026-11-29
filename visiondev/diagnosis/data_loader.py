@@ -90,7 +90,12 @@ def load_misclassified_stats(mc_path: Path) -> Dict:
         true_cnt  = Counter(s.get("true_label")      for s in group)
         pred_cnt  = Counter(s.get("predicted_label") for s in group)
         epoch_cnt = Counter(s.get("epoch")           for s in group)
+        pair_in_bucket = Counter((s.get("true_label"), s.get("predicted_label")) for s in group)
         stats["by_distortion"][dt] = {
+            "top_pairs": [
+                (CIFAR10_CLASSES.get(t, str(t)), CIFAR10_CLASSES.get(p, str(p)), cnt)
+                for (t, p), cnt in pair_in_bucket.most_common(5)
+            ],
             "count":           len(group),
             "avg_confidence":  round(sum(confs) / len(confs), 4) if confs else 0,
             "top_true_labels": [

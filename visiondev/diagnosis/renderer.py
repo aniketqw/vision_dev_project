@@ -70,10 +70,19 @@ def generate_dynamic_recommendations(
             except Exception as parse_exc:
                 logger.warning(f"  [renderer] Pydantic parse failed: {parse_exc}")
 
-        # Fallback: return raw text as a single recommendation
-        return [{"priority": "HIGH", "title": "See raw LLM output",
-                 "description": raw_resp[:500], "addresses": "all",
-                 "impact_estimate": "unknown"}]
+        # The 7B model sometimes echoes the JSON schema instead of an answer, or wraps JSON in prose: try the
+        # first JSON object, then fall back to data-driven recommendations (never dump raw text into the report).
+        if rec_parser is not None:
+            import re
+            m = re.search(r"\{.*\}", raw_resp, re.S)
+            if m and '"$defs"' not in m.group(0) and '"properties"' not in m.group(0):
+                try:
+                    parsed = rec_parser.parse(m.group(0))
+                    return [r.model_dump() for r in parsed.recommendations]
+                except Exception:
+                    pass
+        logger.warning("  [renderer] Recommendation output was not usable; using data-driven fallback.")
+        return _fallback_recommendations(mc_stats)
 
     except Exception as exc:
         logger.warning(f"  [renderer] Dynamic recommendations LLM call failed: {exc}")

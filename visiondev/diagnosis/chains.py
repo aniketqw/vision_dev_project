@@ -20,9 +20,11 @@ build_recommendations_message(stats_summary,
 """
 
 import base64
+import io
 from pathlib import Path
 from typing import Dict, List, Optional
 
+from PIL import Image
 from langchain_openai import ChatOpenAI
 from langchain_core.messages import HumanMessage
 from langchain_core.output_parsers import StrOutputParser
@@ -70,10 +72,18 @@ def build_rec_llm(
 
 # ── image encoding ─────────────────────────────────────────────────────────────
 
-def encode_image(image_path: Path) -> str:
-    """Return base64-encoded PNG string for an image file."""
-    with open(image_path, "rb") as f:
-        return base64.b64encode(f.read()).decode("utf-8")
+def encode_image(image_path: Path, size: int = 224) -> str:
+    """Return a base64 PNG, upscaled with nearest-neighbour to size x size.
+
+    A 32x32 image is only a few visual tokens for the VLM. Nearest-neighbour keeps every original pixel as a
+    sharp block, so blur, noise and pixelation are not altered by the resize itself.
+    """
+    img = Image.open(image_path).convert("RGB")
+    if img.size != (size, size):
+        img = img.resize((size, size), Image.NEAREST)
+    buf = io.BytesIO()
+    img.save(buf, format="PNG")
+    return base64.b64encode(buf.getvalue()).decode("utf-8")
 
 
 # ── helper formatters ──────────────────────────────────────────────────────────
@@ -113,9 +123,9 @@ def _image_metadata_str(items: List[Dict]) -> str:
 _TURN1_PROMPT = """\
 You are an expert computer vision analyst.
 
-You are given {n_images} CIFAR-10 image(s), each 32×32 pixels, all affected by \
-{distortion_type} distortion. Study every image carefully — at this resolution \
-every pixel cluster matters.
+You are given {n_images} CIFAR-10 image(s), originally 32×32 pixels (shown enlarged \
+without smoothing, so every block is one original pixel), tagged as {distortion_type}. \
+Study every image carefully.
 
 IMAGE ROLES:
 {image_roles}
@@ -127,9 +137,10 @@ Do NOT name or guess object classes. Purely describe what you see.
 
 For EACH image (label them Image 1, Image 2 …):
 
-  ARTIFACTS: Describe the exact {distortion_type} degradation — name the specific \
-region (top-left, center, background, edges) and the artifact type \
-(e.g. blur halos, 8×8 block grid, mosaic tiles, speckle pattern).
+  ARTIFACTS: A tagger flagged this image as {distortion_type}, but it can be wrong. \
+Say whether {distortion_type} degradation is actually visible. If it is, name the region \
+(top-left, center, background, edges) and what it looks like. If it is not, say "not visible" \
+and describe what you see instead. Do not describe artifacts you cannot see.
 
   SURVIVING STRUCTURE: What visual information survived — color blobs, \
 silhouette outlines, spatial layout, dominant hue?

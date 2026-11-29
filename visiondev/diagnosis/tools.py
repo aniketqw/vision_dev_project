@@ -171,12 +171,8 @@ def get_top_confusion_for_distortion(
     if not info:
         return {"dist_type": dist_type, "error": "No data."}
 
-    top_true = info.get("top_true_labels", [])
-    top_pred = info.get("top_pred_labels", [])
-
-    pairs_str = []
-    for (true_lbl, _), (pred_lbl, cnt) in zip(top_true[:n], top_pred[:n]):
-        pairs_str.append(f"{true_lbl}→{pred_lbl} ({cnt} cases)")
+    # real (true, predicted) pairs counted inside this bucket
+    pairs_str = [f"{t}→{p} ({cnt} cases)" for t, p, cnt in info.get("top_pairs", [])[:n]]
 
     return {
         "dist_type":     dist_type,
