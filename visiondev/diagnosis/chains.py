@@ -310,12 +310,13 @@ failure analysis:
 
 ━━━ TOP CONFUSION PAIRS ━━━
 {confusion_pairs}
-
+{candidate_block}
 Based on this SPECIFIC data — not generic advice — generate exactly 5 prioritised
 recommendations. Each must:
   1. Target a specific failure pattern identified above
   2. Include a concrete implementation technique
   3. Estimate the % of failures it would address
+  4. Prioritise by the share of failures addressed: the buckets with the most failures come first
 
 {format_instructions}\
 """
@@ -325,6 +326,7 @@ def build_recommendations_message(
     stats_summary:       Dict,
     root_causes:         Dict[str, str],
     format_instructions: str = "",
+    candidate_cards:     str = "",
 ) -> List[HumanMessage]:
     """
     Build the recommendations prompt from live failure stats and VLM root causes.
@@ -360,6 +362,11 @@ def build_recommendations_message(
         failure_stats       = failure_stats_str,
         root_causes         = root_causes_str,
         confusion_pairs     = confusion_str,
+        candidate_block     = (
+            "\n━━━ RETRIEVED FIX CARDS (from the knowledge base) ━━━\n" + candidate_cards +
+            "\nBase each recommendation on one of these cards where it fits, and copy its id into card_id. "
+            "Do not invent ids.\n"
+        ) if candidate_cards else "",
         format_instructions = format_instructions,
     )
     return [HumanMessage(content=[{"type": "text", "text": text}])]

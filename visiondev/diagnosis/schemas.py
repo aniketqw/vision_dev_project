@@ -90,6 +90,10 @@ class Recommendation(BaseModel):
     impact_estimate: str = Field(
         description="Rough estimate of % failure reduction if applied"
     )
+    card_id: str = Field(
+        default="",
+        description="id of the retrieved fix card this recommendation is based on, copied exactly; empty if none"
+    )
 
 
 class RecommendationList(BaseModel):

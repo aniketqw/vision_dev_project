@@ -1,0 +1,55 @@
+"""
+diagnosis/fixkb.py
+==================
+Fault -> fix knowledge base (the retrieval half of the report's RAG).
+
+Each card in knowledge/fix_cards.jsonl maps a diagnosed failure bucket (blur, noise, jpeg, pixelate, none)
+to a concrete change: symptom, cause, fix, code, expected effect, evidence level and source.
+
+retrieve(tag, query_text, k) returns the k best cards for a bucket: the card must list the tag,
+then cards are ranked by evidence level and by word overlap between the card text and the
+query (the VLM root cause plus the confusion pairs of that bucket).
+"""
+import json
+import re
+from pathlib import Path
+from typing import Dict, List
+
+KB_PATH = Path(__file__).resolve().parents[1] / "knowledge" / "fix_cards.jsonl"
+_EVIDENCE_WEIGHT = {"literature": 1.0, "standard": 0.6, "hypothesis": 0.2}
+_STOP = {"the", "a", "an", "of", "and", "to", "in", "is", "are", "for", "on", "with", "that", "this",
+         "it", "as", "by", "be", "or", "at", "from", "not", "no", "so", "can", "model", "image", "images"}
+
+
+def load_cards(path: Path = KB_PATH) -> List[Dict]:
+    return [json.loads(line) for line in path.read_text(encoding="utf-8").splitlines() if line.strip()]
+
+
+def _tokens(text: str) -> set:
+    return {w for w in re.findall(r"[a-z]{3,}", text.lower()) if w not in _STOP}
+
+
+def retrieve(tag: str, query_text: str = "", k: int = 2, cards: List[Dict] = None) -> List[Dict]:
+    cards = cards if cards is not None else load_cards()
+    q = _tokens(query_text)
+    scored = []
+    for c in cards:
+        if tag not in c["distortions"]:
+            continue
+        ctext = " ".join([c["symptom"], c["cause"], c["fix"]])
+        overlap = len(q & _tokens(ctext)) / (len(q) or 1)
+        # a card written for this tag is a closer match than a generic multi-tag card, even a better-evidenced one
+        specificity = 1.0 / len(c["distortions"])
+        scored.append((0.5 * _EVIDENCE_WEIGHT[c["evidence_level"]] + overlap + 1.0 * specificity, c))
+    scored.sort(key=lambda t: -t[0])
+    return [c for _, c in scored[:k]]
+
+
+def format_candidates(per_tag: Dict[str, List[Dict]]) -> str:
+    """Prompt block listing the retrieved cards, so the recommendation step can choose among them."""
+    lines = []
+    for tag, cards in per_tag.items():
+        for c in cards:
+            lines.append(f"  [{c['id']}] ({tag}, evidence: {c['evidence_level']}) {c['fix']} "
+                         f"Expected: {c['expected_effect']}")
+    return "\n".join(lines) or "  (none)"

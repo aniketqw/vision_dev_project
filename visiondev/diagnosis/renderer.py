@@ -15,6 +15,7 @@ render_report(training, mc_stats, per_type_states,
 """
 
 import datetime
+import re
 from pathlib import Path
 from typing import Dict, List, Optional
 
@@ -22,6 +23,7 @@ from langchain_core.output_parsers import StrOutputParser
 
 from ..config import ANALYSIS_TYPES, CIFAR10_CLASSES, DISTORTION_TYPES, NONE_TAG
 from .chains import build_rec_llm, build_recommendations_message
+from .fixkb import format_candidates
 from .schemas import RecommendationList, get_rec_parser
 from .graph import AnalysisState
 
@@ -36,6 +38,7 @@ def generate_dynamic_recommendations(
     root_causes: Dict[str, str],
     model_name:  str = "Qwen/Qwen2.5-VL-7B-Instruct",
     port:        int = 8000,
+    fix_cards:   Optional[Dict[str, List[Dict]]] = None,
 ) -> List[Dict]:
     """
     Call the LLM to generate 5 data-driven recommendations based on the
@@ -58,13 +61,14 @@ def generate_dynamic_recommendations(
 
     try:
         rec_llm  = build_rec_llm(model_name, port)
-        msgs     = build_recommendations_message(mc_stats, root_causes, format_instructions)
+        cand_txt = format_candidates(fix_cards) if fix_cards else ""
+        msgs     = build_recommendations_message(mc_stats, root_causes, format_instructions, cand_txt)
         raw_resp = (rec_llm | StrOutputParser()).invoke(msgs).strip()
 
         if rec_parser is not None:
             try:
                 parsed: RecommendationList = rec_parser.parse(raw_resp)
-                recs = [r.model_dump() for r in parsed.recommendations]
+                recs = _ground_recommendations([r.model_dump() for r in parsed.recommendations], fix_cards, mc_stats)
                 logger.info(f"  [renderer] {len(recs)} recommendations parsed (Pydantic).")
                 return recs
             except Exception as parse_exc:
@@ -78,22 +82,97 @@ def generate_dynamic_recommendations(
             if m and '"$defs"' not in m.group(0) and '"properties"' not in m.group(0):
                 try:
                     parsed = rec_parser.parse(m.group(0))
-                    return [r.model_dump() for r in parsed.recommendations]
+                    return _ground_recommendations([r.model_dump() for r in parsed.recommendations], fix_cards, mc_stats)
                 except Exception:
                     pass
         logger.warning("  [renderer] Recommendation output was not usable; using data-driven fallback.")
-        return _fallback_recommendations(mc_stats)
+        return _fallback_recommendations(mc_stats, fix_cards)
 
     except Exception as exc:
         logger.warning(f"  [renderer] Dynamic recommendations LLM call failed: {exc}")
-        return _fallback_recommendations(mc_stats)
+        return _fallback_recommendations(mc_stats, fix_cards)
 
 
-def _fallback_recommendations(mc_stats: Dict) -> List[Dict]:
+def _ground_recommendations(recs: List[Dict], fix_cards: Optional[Dict[str, List[Dict]]],
+                            mc_stats: Dict) -> List[Dict]:
+    """
+    Tie the LLM's recommendations to the retrieved cards and to the real failure counts.
+
+    The 7B model often leaves card_id empty, ranks small buckets first and invents impact numbers. So:
+    a missing or unknown card_id is matched by word overlap with the retrieved cards; priority, the
+    "addresses" share and the impact text come from the data and the card; the list is ordered by
+    failure share; the title and text are taken from the matched card so each row is consistent;
+    and the biggest bucket always gets at least one recommendation.
+    """
+    if not fix_cards:
+        return recs
+    by_dist = mc_stats.get("by_distortion", {})
+    total   = mc_stats.get("n_misclassified", 1) or 1
+    cards   = {c["id"]: (tag, c) for tag, cs in fix_cards.items() for c in cs}
+
+    def words(t: str) -> set:
+        return {w for w in re.findall(r"[a-z]{4,}", t.lower())}
+
+    out, used = [], set()
+    for r in recs:
+        cid = r.get("card_id")
+        if cid not in cards:
+            q, best, best_score = words(r.get("title", "") + " " + r.get("description", "")), "", 0.0
+            for k, (_, c) in cards.items():
+                cw = words(c["fix"] + " " + c["id"].replace("-", " "))
+                score = len(q & cw) / (len(cw) or 1)
+                if score > best_score:
+                    best, best_score = k, score
+            cid = best if best_score >= 0.25 else ""
+        if cid and cid not in used:
+            used.add(cid)
+            tag, c = cards[cid]
+            pct = round(by_dist.get(tag, {}).get("count", 0) / total * 100, 1)
+            r.update(card_id=cid, title=c["fix"].split(". ")[0].rstrip(".")[:90],
+                     description=f"{c['cause']} {c['fix']}",
+                     addresses=f"{tag} ({pct}% of failures)", impact_estimate=c["expected_effect"],
+                     priority="HIGH" if pct > 30 else "MEDIUM" if pct > 3 else "LOW")
+            out.append((pct, r))
+        elif not cid:
+            r["card_id"] = ""
+            out.append((-1.0, r))      # no matching card: keep it, but rank it last
+    top_tag = max(fix_cards, key=lambda t: by_dist.get(t, {}).get("count", 0))
+    if not any(cards[r["card_id"]][0] == top_tag for _, r in out if r.get("card_id")):
+        extra = _card_recommendations({"by_distortion": {top_tag: by_dist.get(top_tag, {"count": 0})},
+                                       "n_misclassified": total}, {top_tag: fix_cards[top_tag]})
+        out += [(round(by_dist[top_tag]["count"] / total * 100, 1), r) for r in extra[:1]]
+    return [r for _, r in sorted(out, key=lambda t: -t[0])]
+
+
+def _card_recommendations(mc_stats: Dict, fix_cards: Dict[str, List[Dict]]) -> List[Dict]:
+    """Recommendations built straight from the retrieved cards, biggest failure bucket first."""
+    by_dist = mc_stats.get("by_distortion", {})
+    total   = mc_stats.get("n_misclassified", 1) or 1
+    recs, used = [], set()
+    for tag, info in sorted(by_dist.items(), key=lambda kv: -kv[1]["count"]):
+        pct = round(info["count"] / total * 100, 1)
+        for c in fix_cards.get(tag, [])[:3]:
+            if c["id"] in used:
+                continue
+            used.add(c["id"])
+            recs.append({
+                "priority":        "HIGH" if pct > 30 else "MEDIUM" if pct > 3 else "LOW",
+                "title":           c["fix"].split(". ")[0].rstrip(".")[:90],
+                "description":     f"{c['cause']} {c['fix']}",
+                "addresses":       f"{tag} ({pct}% of failures)",
+                "impact_estimate": c["expected_effect"],
+                "card_id":         c["id"],
+            })
+    return recs[:7]
+
+
+def _fallback_recommendations(mc_stats: Dict, fix_cards: Optional[Dict[str, List[Dict]]] = None) -> List[Dict]:
     """
     Data-aware fallback: compute recommendations from stats if LLM is unavailable.
-    Much better than hardcoded strings — ranks by actual failure count.
+    Uses the retrieved fix cards when there are any, otherwise generic text ranked by failure count.
     """
+    if fix_cards:
+        return _card_recommendations(mc_stats, fix_cards)
     by_dist = mc_stats.get("by_distortion", {})
     total   = mc_stats.get("n_misclassified", 1) or 1
 
@@ -177,6 +256,7 @@ def render_report(
     recommendations:  List[Dict],
     output_path:      Path,
     tool_trace:       bool = True,
+    fix_cards:        Optional[Dict[str, List[Dict]]] = None,
 ):
     """
     Render the full v3 Markdown report.
@@ -379,7 +459,7 @@ def render_report(
     # ── Section 5: Blind Spot Summary ─────────────────────────────────────────
     lines += [
         "---", "",
-        "## 5. Model Blind Spot Summary  _(RAG-grounded, agent-synthesised)_",
+        "## 5. Model Blind Spot Summary  _(agent-synthesised)_",
         "",
         "| Distortion | Root Cause (agent-synthesised, tool-verified) |",
         "|------------|-----------------------------------------------|",
@@ -394,10 +474,10 @@ def render_report(
         "## 6. Actionable Recommendations  _(LLM-generated from live failure data)_",
         "",
         "> These recommendations are generated by the VLM from the actual failure",
-        "> statistics and root causes above — not hardcoded.",
+        "> statistics and root causes above" + (", grounded in retrieved fix cards (section 7)." if fix_cards else "."),
         "",
-        "| Priority | Recommendation | Description | Addresses | Est. Impact |",
-        "|----------|---------------|-------------|-----------|-------------|",
+        "| Priority | Recommendation | Description | Addresses | Est. Impact |" + (" Card |" if fix_cards else ""),
+        "|----------|---------------|-------------|-----------|-------------|" + ("------|" if fix_cards else ""),
     ]
     for rec in recommendations:
         pri  = rec.get("priority", "MEDIUM")
@@ -406,7 +486,24 @@ def render_report(
         desc  = rec.get("description", "").replace("|", "\\|").replace("\n", " ")
         addr  = rec.get("addresses", "").replace("|", "\\|")
         imp   = rec.get("impact_estimate", "").replace("|", "\\|")
-        lines.append(f"| {icon} {pri} | **{title}** | {desc} | {addr} | {imp} |")
+        row = f"| {icon} {pri} | **{title}** | {desc} | {addr} | {imp} |"
+        if fix_cards:
+            row += f" `{rec.get('card_id') or '-'}` |"
+        lines.append(row)
+
+    if fix_cards:
+        lines += ["", "---", "", "## 7. Retrieved Fix Cards  _(from the fault → fix knowledge base)_", "",
+                  "> Evidence levels: **literature** = source opened and checked, **standard** = common technique, "
+                  "effect not measured here, **hypothesis** = our own reasoning, needs a retrain to confirm.", ""]
+        for tag, cards in fix_cards.items():
+            share = mc_stats.get("by_distortion", {}).get(tag, {}).get("count", 0)
+            lines.append(f"### {tag} ({share} failures)")
+            for c in cards:
+                lines += ["", f"**`{c['id']}`** · evidence: {c['evidence_level']}  ",
+                          f"*Cause:* {c['cause']}  ", f"*Fix:* {c['fix']}  ",
+                          f"*Expected:* {c['expected_effect']}  ", f"*Source:* {c['source']}", "",
+                          "```python", c["code"], "```"]
+            lines.append("")
 
     lines += [
         "", "---", "",

@@ -29,7 +29,8 @@ class DiagnosisConfig:
     samples: int = 6                # images per bucket: 3 typical then 3 outlier
     seed: int = 42
     max_per_category: int = 300     # cap per tag before clustering
-    rag: bool = False               # cross-run failure memory (needs several runs in the parent folder)
+    rag: bool = False               # retrieve fix cards per failure bucket and ground the recommendations in them
+    memory: bool = False            # cross-run failure memory (needs several runs in the parent folder)
     tool_trace: bool = True         # include the verification tool results in the report
 
 
@@ -66,7 +67,7 @@ def diagnose(run_dir: Union[str, Path], config: Optional[DiagnosisConfig] = None
     images_dir = mc_path.parent / f"{mc_path.stem}_images"
 
     rag_store = None
-    if cfg.rag:
+    if cfg.memory:
         try:
             rag_store = RAGStore.load_or_build(index_path=run_dir / "rag_index.npz",
                                                all_mc_stats=load_all_misclassified(run_dir.parent), force_rebuild=False)
@@ -90,12 +91,23 @@ def diagnose(run_dir: Union[str, Path], config: Optional[DiagnosisConfig] = None
 
     root_causes = {t: (s.structured_output.root_cause if s.structured_output else (s.hypothesis_text or "")[:200])
                    for t, s in states.items() if s.structured_output or s.hypothesis_text}
+    fix_cards = None
+    if cfg.rag:
+        from .diagnosis.fixkb import retrieve
+        by_dist = mc_stats.get("by_distortion", {})
+        fix_cards = {}
+        for tag in sorted(ANALYSIS_TYPES, key=lambda t: -by_dist.get(t, {}).get("count", 0)):
+            if not by_dist.get(tag, {}).get("count"):
+                continue
+            query = " ".join([root_causes.get(tag, "")] +
+                             [f"{t} {p}" for t, p, _ in by_dist[tag].get("top_pairs", [])[:3]])
+            fix_cards[tag] = retrieve(tag, query, k=3 if by_dist[tag]["count"] > 0.05 * mc_stats["n_misclassified"] else 2)
     recs = (generate_dynamic_recommendations(llm=llm, mc_stats=mc_stats, root_causes=root_causes,
-                                             model_name=cfg.vlm_model, port=cfg.vlm_port)
-            if llm is not None else _fallback_recommendations(mc_stats))
+                                             model_name=cfg.vlm_model, port=cfg.vlm_port, fix_cards=fix_cards)
+            if llm is not None else _fallback_recommendations(mc_stats, fix_cards))
 
     out = run_dir / "report.md"
     render_report(training=training, mc_stats=mc_stats, per_type_states=states, recommendations=recs,
-                  output_path=out, tool_trace=cfg.tool_trace)
+                  output_path=out, tool_trace=cfg.tool_trace, fix_cards=fix_cards)
     logger.info(f"Report written to {out}")
     return out

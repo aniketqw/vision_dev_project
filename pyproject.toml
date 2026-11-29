@@ -25,4 +25,4 @@ visiondev-ollama-proxy = "visiondev.ollama_proxy:main"
 include = ["visiondev*"]
 
 [tool.setuptools.package-data]
-visiondev = ["weights/*.pt"]
+visiondev = ["weights/*.pt", "knowledge/*.jsonl"]

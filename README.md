@@ -92,13 +92,14 @@ visiondev/
   config.py  log.py
   tagger/            infer.py (Tagger) · recipe.py, make_dataset.py, train.py, evaluate.py (retrain and evaluate)
   selection/         archetypes.py: group by tag, ResNet18 → PCA → t-SNE, typical + outlier
-  diagnosis/         VLM agent (observe → hypothesise → verify → conclude), tools, schemas, renderer, optional RAG memory
+  diagnosis/         VLM agent (observe → hypothesise → verify → conclude), tools, schemas, renderer, fixkb.py (fix-card retrieval), optional cross-run memory
+  knowledge/         fix_cards.jsonl: 20 fault → fix cards used by `--rag`
   weights/           tagger_v2.pt (Git LFS)
   ollama_proxy.py    OpenAI-style endpoint in front of Ollama
 examples/            cifar10_simplecnn.py
 notebooks/           tagger_v2.ipynb (executed, outputs stored)
 results/tagger/      tagger results, training curves, logs
-rag_kb/              15 fault → fix cards for the planned fix-recommendation step (not wired in yet)
+rag_kb/              build_cards.py: source of the fix cards (validates and writes visiondev/knowledge/fix_cards.jsonl)
 ```
 
 `visiondev/weights/tagger_v2.pt` is stored with Git LFS; install `git-lfs` before cloning, or the file will be a small pointer.

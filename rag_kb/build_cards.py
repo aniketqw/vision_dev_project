@@ -178,7 +178,7 @@ class BlurPool2d(nn.Module):
         expected_effect="Paper reports more stable predictions and better robustness to input corruptions on ImageNet models; effect on SimpleCNN is unknown.",
         evidence_level="literature", source="https://arxiv.org/abs/1904.11486 (Zhang, ICML 2019); mapping to our distortion types is a hypothesis"),
     dict(
-        id="batchnorm-simplecnn", distortions=["blur", "noise", "jpeg", "pixelate", "mixed"],
+        id="batchnorm-simplecnn", distortions=["blur", "noise", "jpeg", "pixelate", "mixed", "none"],
         symptom="Low overall accuracy and unstable training after distortion augmentation is added.",
         cause="SimpleCNN has no normalization layers; augmented (harder) data trains slowly and noisily.",
         fix="Add BatchNorm2d after each conv in SimpleCNN.",
@@ -231,6 +231,73 @@ class RandomTwo:
         expected_effect="Better robustness to compound distortions.",
         evidence_level="hypothesis", source="internal reasoning from the diagnostic report's outlier note"),
     dict(
+        id="none-crop-flip-aug", distortions=["none"],
+        symptom="Most failures carry no distortion tag; they are clean images of objects in unusual position, pose or crop.",
+        cause="The training pipeline has no geometric augmentation, so the CNN memorises pose and position of the training images.",
+        fix="Add random crop with padding and horizontal flip to the TRAIN transform only.",
+        code='''from torchvision import transforms
+train_tf = transforms.Compose([
+    transforms.RandomCrop(32, padding=4),
+    transforms.RandomHorizontalFlip(),
+    transforms.ToTensor(),
+    %s,
+])
+# in setup_data_loaders: datasets.CIFAR10(..., train=True, transform=train_tf)''' % NORM,
+        expected_effect="Higher clean accuracy, mainly on pose/position variation.",
+        evidence_level="standard", source="standard CIFAR-10 training practice; effect unmeasured here"),
+    dict(
+        id="none-train-longer-cosine", distortions=["none"],
+        symptom="Overall accuracy is low (for example under 75%) and the top confusion pairs are semantically close classes.",
+        cause="A very short run (a few epochs) leaves the model underfit; clean failures shrink with more training.",
+        fix="Train for 20+ epochs with a cosine learning-rate schedule.",
+        code='''import torch
+epochs = 20
+optimizer = torch.optim.SGD(model.parameters(), lr=0.05, momentum=0.9, weight_decay=5e-4)
+scheduler = torch.optim.lr_scheduler.CosineAnnealingLR(optimizer, T_max=epochs)
+# call scheduler.step() once per epoch after the training loop''',
+        expected_effect="Large gain in clean accuracy when the run was short.",
+        evidence_level="standard", source="standard training practice; effect unmeasured here"),
+    dict(
+        id="none-label-smoothing", distortions=["none"],
+        symptom="Wrong predictions are made with high confidence on ambiguous or possibly mislabeled images.",
+        cause="Hard one-hot targets push the model to be overconfident on classes it cannot tell apart.",
+        fix="Use label smoothing in the loss.",
+        code='''import torch.nn as nn
+criterion = nn.CrossEntropyLoss(label_smoothing=0.1)''',
+        expected_effect="Better calibration; small accuracy change.",
+        evidence_level="standard", source="torch.nn.CrossEntropyLoss label_smoothing argument (PyTorch docs); effect unmeasured here"),
+    dict(
+        id="none-label-audit", distortions=["none"],
+        symptom="Failures concentrate in a few class pairs (for example cat/dog) with no visible degradation.",
+        cause="Some of these images are ambiguous or carry a wrong label, which no model change can fix.",
+        fix="Rank failures by the model's confidence in its wrong class and review the top ones by eye.",
+        code='''import torch
+import torch.nn.functional as F
+@torch.no_grad()
+def suspect_labels(model, loader, device, top=50):
+    model.eval(); rows = []
+    for idx, (x, y) in enumerate(loader):
+        p = F.softmax(model(x.to(device)), dim=1).cpu()
+        conf, pred = p.max(1)
+        for j in range(len(y)):
+            if pred[j] != y[j]:
+                rows.append((conf[j].item(), idx * loader.batch_size + j, y[j].item(), pred[j].item()))
+    return sorted(rows, reverse=True)[:top]   # (confidence, dataset index, true, predicted)''',
+        expected_effect="Identifies label noise and genuine ambiguity; tells you whether the ceiling is the data.",
+        evidence_level="standard", source="common data-audit practice (high-confidence errors as label-noise suspects); effect unmeasured here"),
+    dict(
+        id="none-confusion-pair-weighting", distortions=["none"],
+        symptom="One or two class pairs account for a large share of failures.",
+        cause="The model cannot separate those classes with the current features and data balance.",
+        fix="Up-weight the confused classes in the loss, or add targeted augmentation for them.",
+        code='''import torch, torch.nn as nn
+weights = torch.ones(10)
+for c in (3, 5):          # CIFAR-10 ids of the top confused classes (cat, dog)
+    weights[c] = 1.5
+criterion = nn.CrossEntropyLoss(weight=weights.to(device))''',
+        expected_effect="Possible gain on the weighted classes at some cost elsewhere.",
+        evidence_level="hypothesis", source="internal reasoning from the confusion pairs in the report"),
+    dict(
         id="eval-per-distortion-accuracy", distortions=["blur", "noise", "jpeg", "pixelate", "mixed"],
         symptom="Need to confirm a fix helped the diagnosed distortion and did not hurt clean accuracy.",
         cause="Overall accuracy hides per-distortion changes.",
@@ -251,7 +318,7 @@ def accuracy(model, loader, device="cpu"):
 
 REQUIRED = ["id", "distortions", "symptom", "cause", "fix", "code", "expected_effect", "evidence_level", "source"]
 LEVELS = {"literature", "standard", "hypothesis"}
-DISTORTIONS = {"blur", "noise", "jpeg", "pixelate", "mixed"}
+DISTORTIONS = {"blur", "noise", "jpeg", "pixelate", "mixed", "none"}
 
 
 def validate():
@@ -314,7 +381,7 @@ def smoke():
 
 if __name__ == "__main__":
     n = validate()
-    out = Path(__file__).with_name("fix_cards.jsonl")
+    out = Path(__file__).resolve().parents[1] / "visiondev" / "knowledge" / "fix_cards.jsonl"
     out.write_text("\n".join(json.dumps(c, ensure_ascii=False) for c in CARDS) + "\n", encoding="utf-8")
     print(f"validated {n} cards -> {out.name}")
     levels = {}

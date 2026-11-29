@@ -1,0 +1,50 @@
+[
+ {
+  "name": "baseline",
+  "seed": 0,
+  "epochs": 3,
+  "acc": 0.7196
+ },
+ {
+  "name": "none-crop-flip-aug",
+  "seed": 0,
+  "epochs": 3,
+  "acc": 0.6689
+ },
+ {
+  "name": "none-label-smoothing",
+  "seed": 0,
+  "epochs": 3,
+  "acc": 0.725
+ },
+ {
+  "name": "baseline",
+  "seed": 1,
+  "epochs": 3,
+  "acc": 0.7246
+ },
+ {
+  "name": "none-crop-flip-aug",
+  "seed": 1,
+  "epochs": 3,
+  "acc": 0.6868
+ },
+ {
+  "name": "none-label-smoothing",
+  "seed": 1,
+  "epochs": 3,
+  "acc": 0.7265
+ },
+ {
+  "name": "none-train-longer-cosine (15 ep)",
+  "seed": 0,
+  "epochs": 15,
+  "acc": 0.7863
+ },
+ {
+  "name": "longer-cosine + crop-flip (15 ep)",
+  "seed": 0,
+  "epochs": 15,
+  "acc": 0.7863
+ }
+]
