@@ -3,6 +3,7 @@
     visiondev diagnose visiondev_runs/20260101_120000 --port 8000 --model Qwen/Qwen2.5-VL-7B-Instruct
     visiondev diagnose <run_dir> --no-vlm        # statistics-only report
     visiondev diagnose <run_dir> --rag           # also retrieve fix cards
+    visiondev demo --model examples/cifar10_vgg_style.py:VGGStyleCNN      # everything, step by step
     visiondev improve <run_dir> --model examples/cifar10_simplecnn.py:SimpleCNN --cifar-root ./data
 """
 import argparse
@@ -26,7 +27,18 @@ def main(argv=None):
     m.add_argument("--model", required=True, help="the CNN to improve: path/to/model.py:ClassName or package.module:ClassName")
     m.add_argument("--cifar-root", default="./data")
     m.add_argument("--seed", type=int, default=0)
+    o = sub.add_parser("demo", help="end to end on your CNN: train on CIFAR-10, diagnose, improve, show demo.html")
+    o.add_argument("--model", dest="spec", required=True, help="path/to/model.py:ClassName (nn.Module or LightningModule)")
+    o.add_argument("--cifar-root", default="./data")
+    o.add_argument("--epochs", type=int, default=3)
+    o.add_argument("--run-dir", default=None)
+    o.add_argument("--port", type=int, default=DEFAULT_PORT, help="VLM endpoint; statistics-only if nothing answers")
+    o.add_argument("--no-open", action="store_true")
     a = ap.parse_args(argv)
+    if a.cmd == "demo":
+        from .demo import run_demo
+        run_demo(a.spec, a.cifar_root, a.epochs, a.run_dir, a.port, open_browser=not a.no_open)
+        return
     if a.cmd == "improve":
         from .improve import improve
         from .improve import load_model_factory

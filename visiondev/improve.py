@@ -229,6 +229,8 @@ def improve(run_dir: Path, model_factory: Callable[[], nn.Module], cifar_root: s
     (run_dir / "architecture_baseline.txt").write_text(arch_before + "\n", encoding="utf-8")
     (run_dir / "architecture_improved.txt").write_text(arch_after + "\n", encoding="utf-8")
     torch.save(improved.cpu().state_dict(), run_dir / "improved_model.pt")
+    (run_dir / "improvement.json").write_text(json.dumps({"config": cfg, "notes": notes, "baseline": res_b,
+                                                          "improved": res_i, "seed": seed}, indent=1), encoding="utf-8")
     out = run_dir / "improvement.md"
     out.write_text(_render(model_factory.__name__, cards, cfg, notes, arch_before, arch_after, res_b, res_i, seed),
                    encoding="utf-8")

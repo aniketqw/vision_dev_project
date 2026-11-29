@@ -71,6 +71,20 @@ The run folder (`visiondev_runs/<timestamp>/`) holds everything: `report.md`, `r
 images, `selection/tsne.png`, `selection/distortion_report.json`, the JSON logs, and after `improve` the
 `improvement.md`, the before/after architecture listings and the improved model's weights.
 
+## Demo: your CNN, end to end
+
+```bash
+visiondev demo --model path/to/my_cnn.py:MyCNN --cifar-root ./data     # nn.Module or LightningModule
+```
+
+One command, four printed steps: (1) trains your CNN on CIFAR-10 with the callback, (2) diagnoses the failures
+(groups, t-SNE, VLM if an endpoint answers on `--port`, otherwise statistics only; fix cards retrieved either way),
+(3) applies the cards to your architecture and trains original and improved side by side, (4) writes
+`<run_dir>/demo.html` and opens it: failure tags, t-SNE, the report, retrieved fixes, the two architectures, the
+accuracy curve and per-class table. Try it on a bundled model: `--model examples/cifar10_vgg_style.py:VGGStyleCNN`.
+A saved run (VGG-style CNN, no VLM, 55.9% to 85.5%) is in [`results/demo/`](results/demo/demo.html). It takes about
+25 minutes on an Apple-silicon laptop.
+
 ## Install
 
 ```bash
@@ -107,6 +121,7 @@ visiondev diagnose <run_dir> --port 8000 --model Qwen/Qwen2.5-VL-7B-Instruct   #
 visiondev diagnose <run_dir> --no-vlm                    # statistics only, no VLM needed
 visiondev diagnose <run_dir> --rag                       # also retrieve fix cards
 visiondev diagnose <run_dir> --memory                    # cross-run failure memory (needs several runs)
+visiondev demo --model examples/cifar10_vgg_style.py:VGGStyleCNN   # train, diagnose, improve, demo.html
 visiondev improve  <run_dir> --model examples/cifar10_simplecnn.py:SimpleCNN --cifar-root ./data   # your CNN, any CNN
 visiondev-ollama-proxy --upstream http://localhost:11434 --model qwen2.5vl:7b   # Ollama behind /v1
 ```
@@ -184,7 +199,8 @@ visiondev/
   callback.py        DebugLogger: the entry point (stage 1)
   pipeline.py        diagnose(): stages 2-4, writes report.md and recommendations.json
   improve.py         stage 5: improve_architecture(), in-process training, improvement.md
-  cli.py             visiondev diagnose | improve
+  demo.py            visiondev demo: the whole pipeline on your CNN, writes demo.html
+  cli.py             visiondev diagnose | improve | demo
   config.py  log.py
   tagger/            infer.py (Tagger) · recipe.py, make_dataset.py, train.py, evaluate.py (retrain and evaluate)
   selection/         archetypes.py: group by tag, ResNet18 -> PCA -> t-SNE, typical + outlier
