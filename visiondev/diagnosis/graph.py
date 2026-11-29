@@ -41,7 +41,7 @@ from typing import Any, Callable, Dict, List, Optional
 from langchain_core.output_parsers import StrOutputParser
 
 from ..config import AGENT_MAX_ITERATIONS, CIFAR10_CLASSES
-from .chains import build_turn1_message, build_turn2_message
+from .chains import build_turn1_messages, build_turn2_message
 from .tools import (
     get_distortion_stats,
     get_epoch_trend,
@@ -87,16 +87,19 @@ class AnalysisState:
 def observe_node(state: AnalysisState, llm, parser) -> AnalysisState:
     """
     Turn 1 — visual grounding.
-    Sends all images with no labels. Populates state.turn1_output.
+    Sends each image in its own call, with no labels. Populates state.turn1_output.
     """
     if not state.items:
         state.error = "No images to analyse."
         return state
 
     try:
-        logger.info(f"  [graph:observe] {state.dist_type} — Turn 1 ({len(state.items)} images)")
-        msgs = build_turn1_message(state.items, state.dist_type)
-        state.turn1_output = (llm | parser).invoke(msgs).strip()
+        logger.info(f"  [graph:observe] {state.dist_type} — Turn 1 ({len(state.items)} images, one call each)")
+        parts = []
+        for i, msgs in enumerate(build_turn1_messages(state.items, state.dist_type), 1):
+            text = (llm | parser).invoke(msgs).strip()
+            parts.append(f"Image {i} ({state.items[i - 1].get('role', 'random')}):\n{text}")
+        state.turn1_output = "\n\n".join(parts)
         logger.info(f"  [graph:observe] Turn 1 complete ({len(state.turn1_output)} chars)")
     except Exception as exc:
         state.error = f"observe_node failed: {exc}"

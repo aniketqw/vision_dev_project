@@ -10,7 +10,7 @@ Public API
 ----------
 build_llm(model_name, port)                          → ChatOpenAI
 encode_image(path)                                   → str (base64)
-build_turn1_message(items, dist_type)                → List[HumanMessage]
+build_turn1_messages(items, dist_type)               → one message list per image
 build_turn2_message(items, dist_type,
                     turn1_output, rag_context,
                     tool_results, format_instructions) → List[HumanMessage]
@@ -184,20 +184,26 @@ Finally:
 """
 
 
-def build_turn1_message(items: List[Dict], dist_type: str) -> List[HumanMessage]:
-    """Construct the Turn 1 HumanMessage: text (no labels) + all images."""
+def build_turn1_messages(items: List[Dict], dist_type: str) -> List[List[HumanMessage]]:
+    """
+    One Turn 1 message per image. Sending several images in one call made the VLM
+    repeat the same description for all of them, so each image is observed alone.
+    """
     template = _NONE_TURN1_PROMPT if dist_type == NONE_TAG else _TURN1_PROMPT
-    text = template.format(
-        n_images        = len(items),
-        distortion_type = dist_type,
-        image_roles     = _image_roles_str(items),
-    )
-    content = [{"type": "text", "text": text}]
-    for item in items:
+    template = template.split("Finally:")[0].rstrip()   # drop the cross-image summary
+    messages = []
+    for i, item in enumerate(items, 1):
+        text = template.format(
+            n_images        = 1,
+            distortion_type = dist_type,
+            image_roles     = _image_roles_str([item]).replace("Image 1:", f"Image {i}:", 1),
+        ).replace("Image 1, Image 2 …", f"Image {i}")
         b64 = encode_image(item["path"])
-        content.append({"type": "image_url",
-                         "image_url": {"url": f"data:image/png;base64,{b64}"}})
-    return [HumanMessage(content=content)]
+        messages.append([HumanMessage(content=[
+            {"type": "text", "text": text},
+            {"type": "image_url", "image_url": {"url": f"data:image/png;base64,{b64}"}},
+        ])])
+    return messages
 
 
 # ── Turn 2 prompt ─────────────────────────────────────────────────────────────
