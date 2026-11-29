@@ -3,7 +3,7 @@
     visiondev diagnose visiondev_runs/20260101_120000 --port 8000 --model Qwen/Qwen2.5-VL-7B-Instruct
     visiondev diagnose <run_dir> --no-vlm        # statistics-only report
     visiondev diagnose <run_dir> --rag           # also retrieve fix cards
-    visiondev improve <run_dir> --cifar-root ./data   # apply the cards, retrain, compare
+    visiondev improve <run_dir> --model examples/cifar10_simplecnn.py:SimpleCNN --cifar-root ./data
 """
 import argparse
 
@@ -23,12 +23,14 @@ def main(argv=None):
     d.add_argument("--memory", action="store_true", help="use cross-run failure memory (needs several runs)")
     m = sub.add_parser("improve", help="apply the retrieved fix cards as a training change, train it, compare with the baseline")
     m.add_argument("run_dir")
+    m.add_argument("--model", required=True, help="the CNN to improve: path/to/model.py:ClassName or package.module:ClassName")
     m.add_argument("--cifar-root", default="./data")
     m.add_argument("--seed", type=int, default=0)
     a = ap.parse_args(argv)
     if a.cmd == "improve":
         from .improve import improve
-        print("improvement:", improve(a.run_dir, a.cifar_root, a.seed))
+        from .improve import load_model_factory
+        print("improvement:", improve(a.run_dir, load_model_factory(a.model), a.cifar_root, a.seed))
         return
     from .pipeline import DiagnosisConfig, diagnose
     print("report:", diagnose(a.run_dir, DiagnosisConfig(use_vlm=not a.no_vlm, vlm_port=a.port, vlm_model=a.model,

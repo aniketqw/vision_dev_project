@@ -332,7 +332,7 @@ def accuracy(model, loader, device="cpu"):
 # apply: training change that `visiondev improve` can make from this card.
 WHEN = {"none-train-longer-cosine": ["undertrained"], "none-bn-wider-cnn": ["undertrained", "low_accuracy"],
         "none-crop-flip-aug": ["overfitting"], "none-label-smoothing": ["overfitting"]}
-APPLY = {"none-train-longer-cosine": {"epochs": 15, "cosine": True}, "none-bn-wider-cnn": {"arch": "bn_wide"},
+APPLY = {"none-train-longer-cosine": {"epochs": 15, "cosine": True}, "none-bn-wider-cnn": {"batchnorm": True, "width": 2.0},
          "none-crop-flip-aug": {"augment": "cropflip"}, "none-label-smoothing": {"label_smoothing": 0.1}}
 for _c in CARDS:
     _c["when"], _c["apply"] = WHEN.get(_c["id"], []), APPLY.get(_c["id"], {})

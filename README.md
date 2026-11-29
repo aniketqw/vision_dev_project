@@ -58,15 +58,18 @@ trainer.fit(model, train_loader, val_loader)      # your model, your data
                                    ▼   visiondev improve <run_dir>
  STAGE 5  APPLY + MEASURE                     visiondev/improve.py
  ┌────────────────────────────────────────────────────────────────────────────────────┐
- │ cards with an `apply` change (epochs, cosine LR, label smoothing, augmentation,     │
- │ architecture) ─► train_baseline.py + train_improved.py + their diff                 │
- │ both trained with the same seed ─► improvement.md (accuracy, per-epoch, per-class)  │
+ │ works on ANY CNN built from torch modules (--model file.py:Class)                   │
+ │ cards with an `apply` change ─► improve_architecture(): every Conv2d widened, the   │
+ │   layers that consume it rebuilt, BatchNorm added after each conv; plus the training│
+ │   changes (more epochs, cosine LR, ...)                                             │
+ │ original and improved model trained in-process, same seed ─► improvement.md         │
+ │ (architecture diff, accuracy, per-epoch, per-class)                                 │
  └────────────────────────────────────────────────────────────────────────────────────┘
 ```
 
 The run folder (`visiondev_runs/<timestamp>/`) holds everything: `report.md`, `recommendations.json`, the grouped
-images, `selection/tsne.png`, `selection/distortion_report.json`, the JSON logs, and after `improve` the generated
-scripts and `improvement.md`.
+images, `selection/tsne.png`, `selection/distortion_report.json`, the JSON logs, and after `improve` the
+`improvement.md`, the before/after architecture listings and the improved model's weights.
 
 ## Install
 
@@ -104,33 +107,49 @@ visiondev diagnose <run_dir> --port 8000 --model Qwen/Qwen2.5-VL-7B-Instruct   #
 visiondev diagnose <run_dir> --no-vlm                    # statistics only, no VLM needed
 visiondev diagnose <run_dir> --rag                       # also retrieve fix cards
 visiondev diagnose <run_dir> --memory                    # cross-run failure memory (needs several runs)
-visiondev improve  <run_dir> --cifar-root ./data         # apply the cards, retrain, compare with baseline
+visiondev improve  <run_dir> --model examples/cifar10_simplecnn.py:SimpleCNN --cifar-root ./data   # your CNN, any CNN
 visiondev-ollama-proxy --upstream http://localhost:11434 --model qwen2.5vl:7b   # Ollama behind /v1
 ```
 
 If no VLM endpoint answers, the report is still written with statistics only. If the report step fails inside
 training, the logs are already saved and `visiondev diagnose <run_dir>` re-runs it.
 
+## Improve your own CNN
+
+```python
+from visiondev.improve import improve_architecture
+better, notes = improve_architecture(YourCNN(), width=2.0, batchnorm=True)   # a new, untrained nn.Module
+```
+
+Every `Conv2d` gets 2x the channels, the layers that read them (next conv, BatchNorm, the first `Linear` after the
+convs) are rebuilt to match, and a `BatchNorm2d` goes after every conv that lacks one. The result is checked with a
+dummy forward pass; models it cannot widen (skip connections as in ResNet, grouped convolutions) are left as they were
+and `notes` says why. Train the result with a longer schedule and cosine learning rate, the other change the cards ask
+for. `examples/cifar10_improved_cnn.py` (82.84% in 15 epochs) is the same idea written out by hand for SimpleCNN, with the reasoning next to
+each change, and runs directly: `python examples/cifar10_improved_cnn.py`.
+
 ## Results
 
-Run on a 3-epoch SimpleCNN (CIFAR-10, 70.6% test accuracy). Example outputs are in `results/`.
+Diagnosis of a 3-epoch SimpleCNN (CIFAR-10, about 71% test accuracy): 5,108 unique failed images (10,776 counting each
+epoch); 96.2% tagged `none`, blur 2.1%, jpeg 1.3%, noise 0.4%, pixelate 0.0%. Top confusions: cat→dog, truck→automobile,
+deer→horse. The training curve was still rising, so retrieval ranked longer cosine training and a wider BatchNorm
+network first for the `none` bucket.
 
-| | |
-|---|---|
-| Failures | 5,108 unique images (10,776 counting each epoch). 96.2% tagged `none`, blur 2.1%, jpeg 1.3%, noise 0.4%, pixelate 0.0% |
-| Top confusions | cat→dog, truck→automobile, deer→horse |
-| Retrieved fixes for `none` | longer training with cosine LR, wider CNN with BatchNorm, label audit |
-| Fixes applied by `improve` | 15 epochs + cosine LR + wider BatchNorm CNN |
-| **Test accuracy** | **70.58% → 82.41%** (+11.8 points, same seed; bird +25, deer +24, cat +20) |
+`visiondev improve` applied those cards to two CNNs with different structure (15 epochs, cosine, 2x width, BatchNorm;
+CIFAR-10 test accuracy, one run each):
 
-Scored separately on this model (2 seeds at 3 epochs, 1 seed at 15), the other `none` cards did not help: label
-smoothing +0.4 (noise), crop and flip -4.4 at 3 epochs and no gain at 15. Longer cosine training alone gave +6.4;
-the architecture card adds roughly 4 more. See [`results/rag/`](results/rag/README.md) and
-[`results/improvement/`](results/improvement/improvement.md). One or two seeds only, so differences under about 1
-point are noise.
+| model | params | original (3 epochs) | improved | change |
+|---|---|---|---|---|
+| SimpleCNN, 3 convs + fc head | 620k → 1.42M | 71.59% | 81.54% | +10.0 points |
+| VGGStyleCNN, 6 convs + global pooling | 77k → 297k | 61.31% | 85.45% | +24.1 points |
 
-Report history (what each fix changed): `results/diagnosis_reports/` has the baseline report, the version after the
-prompt and confusion-pair fixes, the per-image VLM version, and the final report with retrieved fixes.
+Details, architecture diffs and per-class tables: [`results/improvement/`](results/improvement/README.md). The 3-epoch
+SimpleCNN baseline varied between 70.6% and 72.8% across reruns, so differences under about 1 point are noise.
+
+Cards scored separately on SimpleCNN (2 seeds at 3 epochs, 1 at 15): label smoothing +0.4 (noise), crop and flip -4.4 at
+3 epochs and no gain at 15, longer cosine training alone +6.4 ([`results/rag/`](results/rag/README.md)). Report history:
+`results/diagnosis_reports/` holds the baseline report, the versions after each fix, and the final report with
+retrieved fixes.
 
 ## The tagger: read this before trusting the tags
 
@@ -153,8 +172,9 @@ cards (training length, capacity, label audit).
   of card is not what ranks them.
 - Most cards are standard techniques whose effect was not measured on your model. Evidence levels: `literature` (source
   checked), `standard` (common practice), `hypothesis` (our reasoning). Only the `none` cards listed above were scored.
-- `improve` knows how to apply a fixed set of changes (epochs, cosine LR, label smoothing, crop and flip, one wider
-  BatchNorm architecture) to a CIFAR-10 SimpleCNN. Other models need their own `apply` mappings.
+- `improve` handles plain chains of convolutions. Models with skip connections (ResNet) or grouped convolutions get
+  the training changes and BatchNorm where missing, but are not widened. It trains on CIFAR-10 and starts the
+  improved model from fresh weights.
 - Tagger trained on synthetic faults only; real camera blur, sensor noise and recompression are not tested.
 
 ## Layout
@@ -163,7 +183,7 @@ cards (training length, capacity, label audit).
 visiondev/
   callback.py        DebugLogger: the entry point (stage 1)
   pipeline.py        diagnose(): stages 2-4, writes report.md and recommendations.json
-  improve.py         improve(): stage 5, cards -> scripts -> retrain -> improvement.md
+  improve.py         stage 5: improve_architecture(), in-process training, improvement.md
   cli.py             visiondev diagnose | improve
   config.py  log.py
   tagger/            infer.py (Tagger) · recipe.py, make_dataset.py, train.py, evaluate.py (retrain and evaluate)
@@ -175,7 +195,7 @@ visiondev/
   weights/           tagger_v2.pt (Git LFS)
   ollama_proxy.py    OpenAI-style endpoint in front of Ollama
 rag_kb/              build_cards.py: source of the cards, validates them and writes knowledge/fix_cards.jsonl
-examples/            cifar10_simplecnn.py
+examples/            cifar10_simplecnn.py · cifar10_improved_cnn.py (hand-written improved version) · cifar10_vgg_style.py
 notebooks/           tagger_v2.ipynb (executed, outputs stored)
 results/             tagger/ · diagnosis_reports/ · rag/ · improvement/
 ```
