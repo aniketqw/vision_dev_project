@@ -29,7 +29,8 @@ def _tokens(text: str) -> set:
     return {w for w in re.findall(r"[a-z]{3,}", text.lower()) if w not in _STOP}
 
 
-def retrieve(tag: str, query_text: str = "", k: int = 2, cards: List[Dict] = None) -> List[Dict]:
+def retrieve(tag: str, query_text: str = "", k: int = 2, cards: List[Dict] = None,
+             signals: set = frozenset()) -> List[Dict]:
     cards = cards if cards is not None else load_cards()
     q = _tokens(query_text)
     scored = []
@@ -40,9 +41,30 @@ def retrieve(tag: str, query_text: str = "", k: int = 2, cards: List[Dict] = Non
         overlap = len(q & _tokens(ctext)) / (len(q) or 1)
         # a card written for this tag is a closer match than a generic multi-tag card, even a better-evidenced one
         specificity = 1.0 / len(c["distortions"])
-        scored.append((0.5 * _EVIDENCE_WEIGHT[c["evidence_level"]] + overlap + 1.0 * specificity, c))
+        boost = 1.5 if c.get("when") and set(c["when"]) & set(signals) else 0.0
+        scored.append((boost + 0.5 * _EVIDENCE_WEIGHT[c["evidence_level"]] + overlap + 1.0 * specificity, c))
     scored.sort(key=lambda t: -t[0])
     return [c for _, c in scored[:k]]
+
+
+def training_signals(training: Dict) -> set:
+    """
+    What the training curve says about the model, used to rank cards.
+      undertrained : accuracy was still rising at the last epoch (>= 1 point) or the run is under 5 epochs
+      overfitting  : validation loss is well above train loss and accuracy stopped rising
+      low_accuracy : best accuracy under 80%
+    """
+    eps = training.get("epochs", [])
+    acc = [e["accuracy"] for e in eps]
+    sig = set()
+    if len(acc) >= 2 and acc[-1] - acc[-2] >= 0.01 or len(acc) < 5:
+        sig.add("undertrained")
+    tl, vl = training.get("final_train_loss") or 0, training.get("final_val_loss") or 0
+    if tl and vl > 1.3 * tl and len(acc) >= 2 and acc[-1] - acc[-2] < 0.01:
+        sig.add("overfitting")
+    if (training.get("best_accuracy") or 0) < 0.80:
+        sig.add("low_accuracy")
+    return sig
 
 
 def format_candidates(per_tag: Dict[str, List[Dict]]) -> str:

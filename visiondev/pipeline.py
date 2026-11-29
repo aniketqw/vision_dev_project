@@ -93,7 +93,9 @@ def diagnose(run_dir: Union[str, Path], config: Optional[DiagnosisConfig] = None
                    for t, s in states.items() if s.structured_output or s.hypothesis_text}
     fix_cards = None
     if cfg.rag:
-        from .diagnosis.fixkb import retrieve
+        from .diagnosis.fixkb import retrieve, training_signals
+        signals = training_signals(training)
+        logger.info(f"Training signals: {sorted(signals) or 'none'}")
         by_dist = mc_stats.get("by_distortion", {})
         fix_cards = {}
         for tag in sorted(ANALYSIS_TYPES, key=lambda t: -by_dist.get(t, {}).get("count", 0)):
@@ -101,11 +103,14 @@ def diagnose(run_dir: Union[str, Path], config: Optional[DiagnosisConfig] = None
                 continue
             query = " ".join([root_causes.get(tag, "")] +
                              [f"{t} {p}" for t, p, _ in by_dist[tag].get("top_pairs", [])[:3]])
-            fix_cards[tag] = retrieve(tag, query, k=3 if by_dist[tag]["count"] > 0.05 * mc_stats["n_misclassified"] else 2)
+            fix_cards[tag] = retrieve(tag, query, k=3 if by_dist[tag]["count"] > 0.05 * mc_stats["n_misclassified"] else 2, signals=signals)
     recs = (generate_dynamic_recommendations(llm=llm, mc_stats=mc_stats, root_causes=root_causes,
                                              model_name=cfg.vlm_model, port=cfg.vlm_port, fix_cards=fix_cards)
             if llm is not None else _fallback_recommendations(mc_stats, fix_cards))
 
+    import json
+    (run_dir / "recommendations.json").write_text(json.dumps(
+        {"fix_cards": fix_cards or {}, "recommendations": recs}, indent=1), encoding="utf-8")
     out = run_dir / "report.md"
     render_report(training=training, mc_stats=mc_stats, per_type_states=states, recommendations=recs,
                   output_path=out, tool_trace=cfg.tool_trace, fix_cards=fix_cards)

@@ -291,7 +291,8 @@ def render_report(
         f"| Best Epoch | {training.get('best_epoch','?')} |",
         f"| Final Train Loss | {training.get('final_train_loss', 0):.4f} |",
         f"| Final Val Loss | {training.get('final_val_loss', 0):.4f} |",
-        f"| Total Misclassified | {training.get('total_misclassified','?')} |",
+        f"| Unique images misclassified | **{total_mc}** |",
+        f"| Misclassifications summed over epochs | {training.get('total_misclassified','?')} (an image that fails in several epochs counts each time) |",
         "",
         "**Epoch progression:**",
         "",
@@ -361,7 +362,7 @@ def render_report(
                 f"**Most misclassified true classes:** {true_labels}  ",
                 f"**Most common wrong predictions:** {pred_labels}  ",
                 f"**Avg distortion confidence:** {d['avg_confidence']:.4f}  ",
-                f"**Epoch distribution:** {ep_dist}",
+                f"**Epoch an image first failed:** {ep_dist}",
                 "",
             ]
 

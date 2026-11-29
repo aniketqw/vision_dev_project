@@ -103,3 +103,12 @@ rag_kb/              build_cards.py: source of the fix cards (validates and writ
 ```
 
 `visiondev/weights/tagger_v2.pt` is stored with Git LFS; install `git-lfs` before cloning, or the file will be a small pointer.
+
+## Fix cards and the improvement run
+
+```bash
+visiondev diagnose <run_dir> --rag                 # retrieve fix cards, ground the recommendations
+visiondev improve <run_dir> --cifar-root ./data    # apply the cards, retrain, compare with the baseline
+```
+
+`improve` writes `train_baseline.py`, `train_improved.py`, their diff and `improvement.md` into the run folder. Example output is in `results/improvement/`.

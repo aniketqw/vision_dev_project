@@ -298,6 +298,18 @@ criterion = nn.CrossEntropyLoss(weight=weights.to(device))''',
         expected_effect="Possible gain on the weighted classes at some cost elsewhere.",
         evidence_level="hypothesis", source="internal reasoning from the confusion pairs in the report"),
     dict(
+        id="none-bn-wider-cnn", distortions=["none"],
+        symptom="Accuracy plateaus low and clean failures are spread over many classes; the network is small and has no normalisation.",
+        cause="Three narrow conv layers without BatchNorm train slowly and have limited capacity for 10 classes.",
+        fix="Use a wider CNN (64-128-256 channels) with BatchNorm2d after each conv.",
+        code='''import torch.nn as nn
+def block(i, o):
+    return nn.Sequential(nn.Conv2d(i, o, 3, padding=1), nn.BatchNorm2d(o), nn.ReLU(), nn.MaxPool2d(2))
+model = nn.Sequential(block(3, 64), block(64, 128), block(128, 256), nn.Flatten(),
+                      nn.Linear(256 * 4 * 4, 256), nn.ReLU(), nn.Dropout(0.5), nn.Linear(256, 10))''',
+        expected_effect="Faster convergence and higher clean accuracy.",
+        evidence_level="standard", source="standard CNN practice (BatchNorm, wider layers); effect unmeasured here"),
+    dict(
         id="eval-per-distortion-accuracy", distortions=["blur", "noise", "jpeg", "pixelate", "mixed"],
         symptom="Need to confirm a fix helped the diagnosed distortion and did not hurt clean accuracy.",
         cause="Overall accuracy hides per-distortion changes.",
@@ -315,6 +327,15 @@ def accuracy(model, loader, device="cpu"):
         expected_effect="Gives the reward signal: delta accuracy on the diagnosed distortion, clean accuracy as a guard.",
         evidence_level="standard", source="CIFAR-10-C (https://zenodo.org/records/2535967) is the standard external check; own corrupted copies work too"),
 ]
+
+# when: failure-pattern signals that make a card relevant (see diagnosis/fixkb.py).
+# apply: training change that `visiondev improve` can make from this card.
+WHEN = {"none-train-longer-cosine": ["undertrained"], "none-bn-wider-cnn": ["undertrained", "low_accuracy"],
+        "none-crop-flip-aug": ["overfitting"], "none-label-smoothing": ["overfitting"]}
+APPLY = {"none-train-longer-cosine": {"epochs": 15, "cosine": True}, "none-bn-wider-cnn": {"arch": "bn_wide"},
+         "none-crop-flip-aug": {"augment": "cropflip"}, "none-label-smoothing": {"label_smoothing": 0.1}}
+for _c in CARDS:
+    _c["when"], _c["apply"] = WHEN.get(_c["id"], []), APPLY.get(_c["id"], {})
 
 REQUIRED = ["id", "distortions", "symptom", "cause", "fix", "code", "expected_effect", "evidence_level", "source"]
 LEVELS = {"literature", "standard", "hypothesis"}

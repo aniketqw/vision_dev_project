@@ -1,5 +1,5 @@
 # VisionDev Diagnostic Report
-**Generated:** 2026-11-29 13:34  
+**Generated:** 2026-11-29 15:19  
 **Method:** distortion tagging, ResNet18 + t-SNE image selection, vision-language analysis (observe, hypothesise, verify, conclude)  
 **Training log:** `training_log_20261129_111545.json`  
 **Misclassified log:** `misclassified_20261129_111545.json`  
@@ -15,7 +15,8 @@
 | Best Epoch | 2 |
 | Final Train Loss | 0.5987 |
 | Final Val Loss | 0.8799 |
-| Total Misclassified | 10776 |
+| Unique images misclassified | **5108** |
+| Misclassifications summed over epochs | 10776 (an image that fails in several epochs counts each time) |
 
 **Epoch progression:**
 
@@ -74,18 +75,18 @@
 **Most misclassified true classes:** bird (28), airplane (19), cat (16), dog (15), truck (8)  
 **Most common wrong predictions:** dog (25), ship (19), cat (17), airplane (12), bird (10)  
 **Avg distortion confidence:** 0.4939  
-**Epoch distribution:** ep0:75 · ep1:17 · ep2:16
+**Epoch an image first failed:** ep0:75 · ep1:17 · ep2:16
 
 **Images analysed (after semantic deduplication):**
 
 | # | File | Role | True | Predicted | Dist. Conf. |
 |---|------|------|------|-----------|-------------|
-| 1 | `27a452d8773369982d43d68ad86ded8518d66ebe.png` | ⭕ typical · d=3.323 | airplane | ship | `0.2964` |
-| 2 | `53c2f150a077d970d0656e981eea4a683740b1ad.png` | ⭕ typical · d=3.983 | bird | dog | `0.8988` |
-| 3 | `f740f4a2ad93594016a127d72a8ad573b356d8ff.png` | ⭕ typical · d=4.441 | airplane | cat | `0.5334` |
-| 4 | `9b7f03c5e2cd20ef5965bc2b17ff66b5810e69a9.png` | ⚠️ outlier · d=23.174 | cat | dog | `0.6675` |
-| 5 | `14d9844c145bf4615e0ffa0dc9d6f451afef803f.png` | ⚠️ outlier · d=22.609 | bird | dog | `0.2781` |
-| 6 | `e0038a791a221899db02fef4332301a0b95a154d.png` | ⚠️ outlier · d=22.533 | cat | dog | `0.2932` |
+| 1 | `27a452d8773369982d43d68ad86ded8518d66ebe.png` | ⭕ typical · d=2.947 | airplane | ship | `0.2964` |
+| 2 | `76d820ceb4e8d3776e51e2bc77b25165cd6a76ca.png` | ⭕ typical · d=3.916 | bird | deer | `0.7078` |
+| 3 | `78338af505c66bdbabcb95c59862f8f973f01868.png` | ⭕ typical · d=4.398 | bird | dog | `0.6509` |
+| 4 | `9542fb1328d95af8c54574dccaada469a0f6d32e.png` | ⚠️ outlier · d=25.210 | airplane | dog | `0.4619` |
+| 5 | `908ba900d1d610f18323b7819dd5983c0a48f2e9.png` | ⚠️ outlier · d=24.564 | truck | airplane | `0.8614` |
+| 6 | `5ef19371061571ec3b07a523271a2a851bcfa194.png` | ⚠️ outlier · d=23.720 | bird | dog | `0.7093` |
 
 #### Turn 1 — Visual Observations (no labels)
 
@@ -93,25 +94,30 @@
 > ### Image 1: Blur Tagged Image
 > 
 > #### ARTIFACTS:
-> The image appears to be blurred, which is consistent with the "blur" tag. The blurring is noticeable across the entire image, affecting the edges, center, and background.
+> - The image appears to be blurred, which is consistent with the "blur" tag. The entire image has a soft, indistinct quality, making it difficult to discern fine details.
 > 
 > #### SURVIVING STRUCTURE:
-> The surviving structure in this image is primarily the silhouette outlines of what appears to be an airplane. The edges of the airplane are less distinct due to the blurring, but the overall shape is still recognizable. The background, which seems to be a cloudy sky, is also blurred, but the general layout of the clouds is still discernible.
+> - The surviving structure includes general shapes and outlines. The image seems to depict a silhouette of an object, possibly a plane or a similar elongated shape, with a darker area in the center and lighter edges.
+> - The color blobs are not distinct, as the image is predominantly grayscale with varying shades of gray.
 > 
 > #### MOST DEGRADED:
-> The most degraded region is the edges of the airplane and the background. The blurring makes it difficult to distinguish fine details and textures. The edges of the airplane are the most affected, as they are the sharpest features in the image. The background, which includes the clouds, is also blurred, but the overall layout of the clouds is still somewhat recognizable.
+> - The most degraded region is the entire image. The blur affects the entire structure, making it difficult to identify any specific features or details. The edges and the central part of the image are equally affected, with no clear distinction between different parts of the object.
+> 
+> In summary, the image is blurred, and the entire structure is affected, making it challenging to identify any specific features or details.
 > 
 > Image 2 (typical):
 > ### Image 2: Blur Tagged
 > 
 > #### ARTIFACTS:
-> The image appears to be blurred, which is consistent with the "blur" tag. The degradation is visible across the entire image, affecting the clarity of the details.
+> The image appears to be blurred, which is consistent with the "blur" tag. The blurring is noticeable across the entire image, affecting the clarity of the details.
 > 
 > #### SURVIVING STRUCTURE:
-> The surviving structure includes color blobs and some spatial layout. The colors are somewhat distinguishable, and there are hints of shapes and patterns, although they are not sharp or clear.
+> The surviving structure in the image is the color blobs. The blurring has not completely obscured the color information, but it has softened the edges and reduced the sharpness of the image. The spatial layout and dominant hues are still discernible, although the details are less distinct.
 > 
 > #### MOST DEGRADED:
-> The most degraded region is the entire image. The blur affects the edges, the center, and the background equally, making it difficult to discern any specific features or details. The image lacks sharpness and clarity, which are the primary indicators of blur degradation.
+> The most degraded region is the entire image. The blurring affects the top-left, center, and background equally, making it difficult to identify specific features or details. The edges of the image are also affected, as the blurring extends to the borders.
+> 
+> In summary, the image is blurred, and the blurring affects the entire image, making it difficult to identify specific details or features. The surviving structure is the color blobs, and the most degraded region is the entire image.
 > 
 > Image 3 (typical):
 > ### Image 3: Blur Tagged
@@ -120,248 +126,227 @@
 > The image appears to be blurred, which is consistent with the "blur" tag. The degradation is visible across the entire image, affecting the clarity and detail of the pixels.
 > 
 > #### SURVIVING STRUCTURE:
-> The surviving structure includes color blobs and some spatial layout. The colors are somewhat distinguishable, and there are hints of shapes and patterns, though they are not sharp or clear. The spatial layout is somewhat discernible, with a general sense of where different elements might be located, but the details are lost due to the blurring.
+> The surviving structure includes color blobs and some spatial layout. The image retains some color information, with distinct areas of color that can be identified as different regions. The spatial layout is somewhat discernible, with the image having a recognizable shape and structure, although the details are not sharp.
 > 
 > #### MOST DEGRADED:
-> The most degraded region is the entire image. The blurring affects every part of the image, making it difficult to identify specific features or objects. The edges and corners are not more degraded than the rest of the image, as the blurring is uniform across the entire frame. The dominant hue is somewhat preserved, but the details and textures are lost.
+> The most degraded region is the entire image. The blur affects every part of the image, making it difficult to distinguish fine details and textures. The edges and corners are not more degraded than the rest of the image; the blurring is uniform across the entire frame.
 > 
 > Image 4 (outlier):
-> ### Image 4: Blur Artifact
+> ### Image 4: Blur Tagged
 > 
 > #### ARTIFACTS:
-> The image appears to be blurred, which is consistent with the tag "blur." The degradation is visible throughout the image, affecting the entire structure.
+> The image appears to be blurry, which is consistent with the "blur" tag. The degradation is visible across the entire image, affecting the color and spatial details.
 > 
 > #### SURVIVING STRUCTURE:
-> The surviving structure includes color blobs and some spatial layout. The color blobs are indicative of the original image's color distribution, and the spatial layout suggests the general shape and position of the object, although it is not as sharp as in the original image.
+> - **Color blobs**: The image retains some color information, but the colors are not distinct or sharp. The yellow and black areas are still recognizable as color blobs, but they lack the clarity and definition of a non-blurred image.
+> - **Silhouette outlines**: The edges of the objects are not well-defined. The yellow and black shapes are somewhat distinguishable, but the edges are not crisp.
+> - **Spatial layout**: The spatial layout of the image is somewhat discernible, with the yellow and black areas occupying distinct regions. However, the layout is not as clear or precise as it would be in a sharp image.
+> - **Dominant hue**: The dominant hues are yellow and black, which are still visible but not as vivid or distinct as in a clear image.
 > 
 > #### MOST DEGRADED:
-> The most degraded region is the entire image. The blur affects the edges, the center, and the background uniformly, making it difficult to discern fine details or specific features of the object. The image lacks sharpness and clarity, which are the primary characteristics of a blurred image.
+> The entire image is most degraded. The blur affects the color, edges, and spatial layout equally. There is no specific region that is more affected than others; the degradation is uniform across the image. The most noticeable effect is the loss of sharpness and detail, making it difficult to distinguish fine features and precise spatial relationships.
 > 
 > Image 5 (outlier):
 > ### Image 5: Blur Tagged
 > 
 > #### ARTIFACTS:
-> The image appears to be blurred, but the blurring is not uniform across the entire image. The top-left and center regions seem to have more pronounced blurring, while the edges and background appear less affected. The blurring is noticeable in the color transitions and the lack of sharpness in the details.
+> The image appears to be blurred, but the blurring is not uniform across the entire image. The blurring is more pronounced in the center region, where the details are less discernible. The edges of the image seem to have less degradation, and the top-left and bottom-right corners appear relatively sharper compared to the center.
 > 
 > #### SURVIVING STRUCTURE:
-> - **Color blobs**: The image retains some color blobs, particularly in the top-left and center regions. The colors are still distinguishable, even though the edges are not sharp.
-> - **Silhouette outlines**: The silhouette outlines are somewhat visible, especially in the top-left and center areas. The edges of the shapes are not crisp, but the general form is still recognizable.
-> - **Spatial layout**: The spatial layout is partially preserved. The arrangement of the shapes and their relative positions to each other can still be discerned, albeit with less clarity.
-> - **Dominant hue**: The dominant hues are still identifiable, but the transitions between different hues are less distinct due to the blurring.
+> - **Color Blobs**: The image retains some color information, but the colors are not as distinct or sharp as they would be in a clear image. The colors seem to blend more smoothly, which is typical of blurring.
+> - **Silhouette Outlines**: The outlines of objects or shapes are not very clear. The edges are not well-defined, and the shapes are somewhat indistinct.
+> - **Spatial Layout**: The spatial layout of the image is somewhat recognizable, but the details are lost. The arrangement of the objects or shapes is still apparent, but the individual components are not easily distinguishable.
+> - **Dominant Hue**: The dominant hue seems to be a mix of blue and white, with some green and yellow tones present. The blurring does not seem to significantly alter the overall color distribution.
 > 
 > #### MOST DEGRADED:
-> - **Top-left and center regions**: These areas have the most pronounced blurring. The details and edges are the most destroyed in these regions, making it difficult to distinguish fine features.
-> - **Edges and background**: These areas show less degradation. The edges are still somewhat defined, and the background maintains a general shape and color, though with less detail.
-> 
-> In summary, the blurring is most noticeable in the top-left and center regions, where the details and edges are significantly less defined. The color blobs and silhouette outlines are still recognizable, but the spatial layout and dominant hues are preserved to some extent.
+> The most degraded region is the center of the image. The blurring is most pronounced here, making it difficult to discern specific details or shapes. The edges and corners, particularly the top-left and bottom-right, show less degradation and retain more of the original structure and color information.
 > 
 > Image 6 (outlier):
 > ### Image 6: Blur Tagged
 > 
 > #### ARTIFACTS:
-> The image appears to be blurry, which is consistent with the "blur" tag. The blurriness is noticeable across the entire image, affecting the clarity of the details.
+> The image appears to be blurred, which is consistent with the "blur" tag. The blurring is noticeable across the entire image, affecting the visibility of fine details.
 > 
 > #### SURVIVING STRUCTURE:
-> - **Color Blobs**: The image retains some color information, with visible shades of orange and brown. The color distribution seems somewhat uniform, but the lack of sharpness makes it difficult to discern specific color gradients or patterns.
-> - **Silhouette Outlines**: There are faint outlines that suggest the presence of an object, but these are not distinct or sharp. The edges of the object are not well-defined, and the overall shape is not clear.
-> - **Spatial Layout**: The spatial layout is somewhat discernible, with a central area that appears to be the main focus of the image. However, the lack of sharpness makes it challenging to determine the exact arrangement of elements within the image.
-> - **Dominant Hue**: The dominant hue appears to be a warm orange-brown color, but the blurriness obscures any finer details or variations in hue.
+> The surviving structure includes color blobs and some spatial layout. The image retains a general sense of the original pixel arrangement, with color blocks that suggest the presence of different objects or regions. The dominant hues are still discernible, although the edges and finer details are lost due to the blurring.
 > 
 > #### MOST DEGRADED:
-> The most degraded region is the entire image. The blurriness affects all parts of the image, including the top-left, center, and background. The edges of the object are the most destroyed, as they are the least defined and the least sharp. The overall structure and details of the object are significantly compromised due to the blurriness.
+> The most degraded region is the entire image. The blurring affects the top-left, center, and background equally, making it difficult to distinguish any specific features or objects. The edges and finer details are the most destroyed, as the blurring smooths out the transitions between different color blocks.
 
 #### 🔧 Verification Tool Results
 
 > • Blur accounts for 2.1% of all failures (108 images). Most commonly misclassified: bird(28), airplane(19), cat(16). Most common wrong predictions: dog(25), ship(19), cat(17). Avg distortion classifier confidence: 0.4939.
-> • Failures declined across epochs (69% → 15%) — model is learning but not converging fully.
+> • 69% of blur images already failed in the first epoch; 31% failed for the first time later (the model had them right earlier). This is the epoch of FIRST failure, so it does not show how many failures remain at the end.
 > • Top confusion pairs for blur: cat→dog (11 cases), bird→dog (10 cases), airplane→ship (9 cases)
-> • cat→cat appears 0 times (not in top 20 confusion pair, 0.0% of all failures).
 
 #### Turn 2 — Synthesised Analysis (iteration 1)
 
 **🔗 Shared Failure Pattern**
 
-> Blurring across the entire image, affecting edges, center, and background uniformly.
+> Blurring
 
 **⭕↔⚠️  Typical vs Outlier**
 
-> The typical images (airplane, bird, airplane) fail due to the same mechanism of blurring, while the outlier images (cat) fail due to a different mechanism, which is the lack of sharpness in the object's features.
+> The typical images (airplane, bird) and the outlier images (airplane, truck, bird) all exhibit blurring, which is the primary visual artifact. The typical images are more uniform in their blurring, while the outlier images show more variation in the degree of blurring and the presence of additional objects.
 
 **❌ What Misled the Model**
 
-> The blurring in the typical images makes the airplane and bird appear less distinct, leading to misclassification. In the outlier images, the lack of sharpness in the cat's features makes it difficult to distinguish the cat from a dog.
+> The blurring in the images, particularly the airplane and bird images, can lead to misclassification because the model might confuse the elongated shapes and color blobs with other objects. For example, the airplane's elongated shape and the bird's silhouette can be mistaken for other elongated objects like a dog or a truck.
 
 **📊 Confidence Assessment**
 
-> The blurring in the typical images is obvious at 32×32 resolution, making it clear that the model is misclassifying due to the lack of detail. The outlier images also show a lack of sharpness, which is subtle but still noticeable, leading to misclassification.
+> The blurring is quite evident in all images, making it a clear distortion. The confidence in the tagger's assessment is high, as the blurring is a significant visual artifact that affects the entire image.
 
 **🎯 Root Cause**
 
-> The misclassification is triggered by the lack of sharpness and detail in the images, which makes it difficult for the model to distinguish between the classes.
+> The blurring causes the model to misinterpret the elongated shapes and color blobs as other objects due to the lack of fine detail and sharp edges.
 
 ### 4.2  Jpeg — 67 failures (1.3%)
 
 **Most misclassified true classes:** cat (13), automobile (10), truck (8), deer (6), ship (6)  
 **Most common wrong predictions:** dog (17), automobile (12), airplane (9), ship (8), horse (5)  
 **Avg distortion confidence:** 0.4302  
-**Epoch distribution:** ep0:54 · ep1:8 · ep2:5
+**Epoch an image first failed:** ep0:54 · ep1:8 · ep2:5
 
 **Images analysed (after semantic deduplication):**
 
 | # | File | Role | True | Predicted | Dist. Conf. |
 |---|------|------|------|-----------|-------------|
-| 1 | `f1d5213169ff6e7b9008cda4d4443fe560200fc5.png` | ⭕ typical · d=1.331 | frog | airplane | `0.3222` |
-| 2 | `effb6d2bef6c46220513ebc1a10222cc798ade15.png` | ⭕ typical · d=2.377 | horse | dog | `0.4688` |
-| 3 | `2cc30d2e40dce78d5c822b0208802ae1b51c82c8.png` | ⭕ typical · d=2.740 | airplane | cat | `0.3793` |
-| 4 | `2914bc047b4e03059e4a71281e33284ee6f71b26.png` | ⚠️ outlier · d=26.463 | bird | airplane | `0.3947` |
-| 5 | `d6d06472b713d1c22e5086342480a0aa53247c34.png` | ⚠️ outlier · d=24.992 | dog | horse | `0.2601` |
-| 6 | `3cef664d172c8b0da0d41bd993d0cb3900220b58.png` | ⚠️ outlier · d=23.804 | deer | frog | `0.6041` |
+| 1 | `e392a9d235d9747edb164fbb0536ef2c04cdbcc8.png` | ⭕ typical · d=4.368 | automobile | horse | `0.5063` |
+| 2 | `effb6d2bef6c46220513ebc1a10222cc798ade15.png` | ⭕ typical · d=4.459 | horse | dog | `0.4688` |
+| 3 | `80c991285f1d7b3b8e02b2d28fbe617a379623d6.png` | ⭕ typical · d=4.734 | horse | dog | `0.2971` |
+| 4 | `2914bc047b4e03059e4a71281e33284ee6f71b26.png` | ⚠️ outlier · d=28.643 | bird | airplane | `0.3947` |
+| 5 | `c78cb938e060c5e27138deee167da4f46d5e8254.png` | ⚠️ outlier · d=23.817 | bird | dog | `0.2708` |
+| 6 | `f1d5213169ff6e7b9008cda4d4443fe560200fc5.png` | ⚠️ outlier · d=22.915 | frog | airplane | `0.3222` |
 
 #### Turn 1 — Visual Observations (no labels)
 
 > Image 1 (typical):
-> ### Image 1: Typical (cluster dist = 1.331)
+> ### Image 1:
 > 
 > #### ARTIFACTS:
-> - **JPEG Degradation**: Not visible. The image appears clear and there are no signs of compression artifacts such as blockiness, ringing, or color banding that are typically associated with JPEG compression.
+> - **JPEG Degradation**: The image appears to have some artifacts, particularly noticeable in the top-left and center regions. These artifacts resemble blocky distortions, which are typical of JPEG compression artifacts. The distortions are more pronounced in the top-left and center areas, where the image seems to have been compressed or encoded with a lower quality setting.
 > 
 > #### SURVIVING STRUCTURE:
-> - **Color Blobs**: The image contains distinct color blobs, which appear to be part of a larger object or scene. The colors are vivid and well-defined, suggesting that the image has not been significantly degraded.
-> - **Silhouette Outlines**: There are clear outlines of shapes, indicating that the edges of the objects are preserved.
-> - **Spatial Layout**: The spatial layout of the image is discernible, with a recognizable arrangement of colors and shapes that suggest a three-dimensional structure or object.
+> - **Color Blobs**: The image contains distinct color blobs, which are indicative of the original image's content. The colors are somewhat muted and less vibrant due to the compression artifacts, but the blobs are still discernible.
+> - **Silhouette Outlines**: The silhouette outlines of the objects within the image are partially visible. The edges of the objects are not sharp, but the general shape and form can still be inferred.
+> - **Spatial Layout**: The spatial layout of the objects within the image is somewhat preserved. The relative positions of the objects to each other can be identified, although the details are not as clear due to the compression artifacts.
 > 
 > #### MOST DEGRADED:
-> - **Region**: Not applicable. The image does not show any signs of degradation. The structure and color information are intact, and there are no areas that appear more degraded than others.
+> - **Top-Left and Center Regions**: The top-left and center regions of the image have been most affected by the JPEG compression artifacts. The blocky distortions are most noticeable in these areas, making it difficult to discern fine details. The color and texture in these regions are significantly altered, making the image less clear and more difficult to interpret.
 > 
-> ### Summary:
-> The image appears to be a high-quality representation of a scene or object, with no visible signs of JPEG degradation. The color blobs and silhouette outlines are well-defined, and the spatial layout is clear. The image is a typical sample, as indicated by the cluster distance of 1.331.
+> In summary, the image has JPEG compression artifacts, particularly in the top-left and center regions, which have degraded the image quality. The surviving structure includes color blobs and silhouette outlines, but the spatial layout and fine details are less clear due to the compression artifacts.
 > 
 > Image 2 (typical):
 > ### Image 2: jpeg
 > 
 > #### ARTIFACTS:
-> - **Top-Left Region**: There appears to be some pixelation or blurring in the top-left corner. The pixels in this area seem to be less distinct, which could be indicative of JPEG compression artifacts.
-> - **Background**: The background appears relatively smooth and does not show any significant pixelation or blurring.
-> - **Edges**: The edges of the image do not show any noticeable JPEG artifacts. The transitions between different areas of the image are clear.
+> The image appears to be heavily pixelated, which is a clear sign of JPEG degradation. The pixelation is most noticeable in the center and edges of the image, where the details are lost and the image looks blocky. The top-left and background regions also show signs of degradation, but the center is the most affected.
 > 
 > #### SURVIVING STRUCTURE:
-> - **Color Blobs**: The image contains distinct color blobs, which are indicative of the original pixel values. The colors are not uniform, suggesting that the image contains a variety of colors.
-> - **Silhouette Outlines**: There are visible silhouette outlines, particularly around the horse and the rider. These outlines are somewhat clear, although they may not be as sharp as they could be.
-> - **Spatial Layout**: The spatial layout of the image is discernible. The horse and rider are positioned in the center, with the horse in motion and the rider holding the reins.
-> - **Dominant Hue**: The dominant hue in the image is a mix of earthy tones, with shades of brown and beige dominating the scene.
+> The surviving structure in the image is minimal. The color blobs are barely distinguishable, and the spatial layout is almost completely lost. The dominant hue is a mix of brown and beige tones, but the image lacks any clear definition or recognizable shapes.
 > 
 > #### MOST DEGRADED:
-> - **Top-Left Region**: This area shows the most degradation. The pixelation and blurring are most pronounced here, indicating that this region has been most affected by JPEG compression artifacts.
-> 
-> In summary, the image shows some JPEG compression artifacts in the top-left corner, with the rest of the image maintaining a relatively clear and detailed representation of the scene.
+> The most degraded region is the center of the image. The pixelation is most pronounced here, making it difficult to discern any specific features or details. The edges and top-left also show significant degradation, but the center is the most affected area.
 > 
 > Image 3 (typical):
-> ### Image 3: Typical (cluster dist = 2.740)
+> ### Image 3: Typical (cluster dist = 4.734)
 > 
 > #### ARTIFACTS:
-> - **JPEG Degradation**: Not visible. The image appears to be clear and free of any visible artifacts that would suggest JPEG compression or degradation.
+> - **JPEG Degradation**: Not visible. The image appears clear and there are no signs of compression artifacts such as blockiness, ringing, or color banding that are typically associated with JPEG compression.
 > 
 > #### SURVIVING STRUCTURE:
-> - **Color Blobs**: The image contains distinct color blobs, which are likely the result of the original image being clustered into distinct regions. The colors are not uniform and suggest a mix of different hues.
-> - **Silhouette Outlines**: There are no clear silhouette outlines visible. The image appears to be more abstract, with no distinct shapes or edges that can be easily identified.
-> - **Spatial Layout**: The spatial layout is somewhat discernible, with the image divided into distinct sections that seem to represent different color clusters. However, the exact spatial arrangement is not clear due to the abstract nature of the image.
-> - **Dominant Hue**: The image has a mix of colors, with no single hue dominating the scene. The colors are distributed across the image, creating a mosaic-like effect.
+> - **Color Blobs**: The image contains distinct color blobs, which appear to be part of a scene or object. The colors are somewhat muted, suggesting a low-resolution or possibly a stylized representation.
+> - **Silhouette Outlines**: There are faint outlines that suggest the presence of shapes or objects, but they are not sharp or well-defined.
+> - **Spatial Layout**: The spatial layout is somewhat discernible, with a sense of depth and perspective. The background appears to be a flat surface, possibly a floor or ground, with a darker area that could be a shadow or a darker object.
+> - **Dominant Hue**: The image has a muted color palette, with shades of brown and beige dominating the scene.
 > 
 > #### MOST DEGRADED:
-> - **Region or Feature**: The image does not show any significant degradation. The structure and color distribution appear consistent throughout the image, with no particular region being more destroyed than others.
+> - **Region**: The edges of the image and the boundaries between the color blobs appear to be the most degraded. The edges are not sharp, and the transitions between colors are not well-defined.
+> - **Feature**: The most destroyed feature is the fine detail and sharpness, which are lost in the edges and the transitions between the color blobs. The image lacks the clarity and definition that would be present in a higher-resolution image.
 > 
-> ### Summary:
-> - **JPEG Degradation**: Not visible.
-> - **Surviving Structure**: The image contains color blobs and a spatial layout, but no clear silhouette outlines.
-> - **Most Degraded**: The image does not show any significant degradation, with all regions appearing equally intact.
+> In summary, the image appears to be a stylized or low-resolution representation of a scene, with a muted color palette and a lack of sharp edges and fine detail. There are no visible signs of JPEG degradation, and the surviving structure includes color blobs, faint outlines, and a sense of spatial layout. The most degraded feature is the fine detail and sharpness at the edges and transitions between color blobs.
 > 
 > Image 4 (outlier):
-> ### Image 4: Outlier (cluster dist = 26.463)
+> ### Image 4
 > 
 > #### ARTIFACTS:
-> - **JPEG Degradation**: The image shows visible artifacts, particularly in the top-left and center regions. These artifacts appear as blocky, pixelated distortions, which are characteristic of JPEG compression. The blockiness is more pronounced in the top-left and center areas, where the image seems to have been compressed at a lower quality setting.
+> - The image appears to be a JPEG, as indicated by the tagger. Upon visual inspection, there are visible artifacts in the form of blockiness and color banding, particularly noticeable in the top-left and center regions of the image. These artifacts are characteristic of JPEG compression, where the image is divided into 8x8 pixel blocks and then compressed, leading to the appearance of these blocks.
 > 
 > #### SURVIVING STRUCTURE:
-> - **Color Blobs**: The image retains some color information, with distinct color blocks visible. The color blobs are not uniform and appear to be distorted due to the JPEG compression artifacts.
-> - **Silhouette Outlines**: There are faint outlines of shapes that can be discerned, although they are not sharp or clear. The outlines are more visible in the background and less so in the foreground due to the compression artifacts.
-> - **Spatial Layout**: The spatial layout of the image is somewhat recognizable, with a general sense of where different elements might be located. However, the distortion makes it difficult to determine the exact arrangement of the elements.
+> - The surviving structure includes color blobs and some spatial layout. The image seems to depict a bird, with discernible features such as the head and body. The color blobs are somewhat distinguishable, with shades of brown and white, which suggest the presence of feathers and possibly a beak or eye. The spatial layout is somewhat preserved, with the bird appearing to be in a side profile.
 > 
 > #### MOST DEGRADED:
-> - **Top-Left and Center Regions**: These areas are the most degraded due to the JPEG compression artifacts. The blocky distortions are most noticeable here, making it difficult to identify any specific features or details. The color and spatial information in these regions is significantly compromised.
-> 
-> In summary, the image shows clear signs of JPEG compression artifacts, particularly in the top-left and center regions. The surviving structure includes color blobs and faint outlines, but the most degraded region is the top-left and center areas due to the compression artifacts.
+> - The most degraded region is the top-left and center of the image. The blockiness and color banding are most pronounced in these areas, making it difficult to discern fine details. The edges of the bird, particularly around the head and beak, also appear to be affected by the compression artifacts.
 > 
 > Image 5 (outlier):
 > ### Image 5
 > 
 > #### ARTIFACTS:
-> - The image appears to be a pixelated representation of a dog, which is consistent with the CIFAR-10 dataset. There are no visible signs of JPEG degradation such as blockiness, color banding, or loss of detail that would typically be associated with JPEG compression artifacts.
+> The image appears to be blurry and lacks sharpness, which is a common characteristic of JPEG compression artifacts. The blurriness is most noticeable in the center of the image, where the details are not well-defined. The edges of the bird and the background also seem to have some softness, indicating possible JPEG compression.
 > 
 > #### SURVIVING STRUCTURE:
-> - The image retains the silhouette outlines of a dog, with distinct shapes and proportions. The color blobs are visible, with the dog having a dark body and lighter legs. The spatial layout of the dog's body parts is recognizable, with the head, torso, and legs clearly defined.
+> The surviving structure includes the general shape and silhouette of the bird. The bird's body is discernible, and the overall spatial layout of the image is still recognizable. The dominant hue seems to be a mix of earthy tones, with shades of brown and beige.
 > 
 > #### MOST DEGRADED:
-> - There is no significant degradation visible in the image. The pixelation is consistent with the CIFAR-10 dataset, and the image maintains its structure and color information without any noticeable loss of detail.
+> The most degraded region is the center of the image, where the details are the least sharp. The edges of the bird and the background also show signs of degradation, but the center is the most affected by the JPEG compression artifacts. The blurriness and lack of detail make it difficult to distinguish finer features in this area.
 > 
 > Image 6 (outlier):
-> ### Image 6: Outlier (Cluster Dist = 23.804)
+> ### Image 6: Outlier (cluster dist = 22.915)
 > 
 > #### ARTIFACTS:
-> - **JPEG Degradation**: The image appears to have JPEG compression artifacts. These are visible in the form of blocky patterns, particularly noticeable in the background and edges of the image. The artifacts are most prominent in the top-left and background regions, where the image seems to have been compressed and decompressed multiple times, resulting in a blocky texture.
+> - **JPEG Degradation**: The image appears to have JPEG compression artifacts. The degradation is visible in the top-left and center regions. The artifacts manifest as blocky patterns and a loss of fine detail, which is characteristic of JPEG compression.
 > 
 > #### SURVIVING STRUCTURE:
-> - **Color Blobs**: The image retains some color information, with distinct color blocks visible in the background and the subject's fur. The color blobs are not uniform and have a somewhat pixelated appearance due to the compression artifacts.
-> - **Silhouette Outlines**: The silhouette outlines of the subject (likely a deer) are still discernible, although the edges are not sharp due to the compression artifacts.
-> - **Spatial Layout**: The spatial layout of the image is somewhat preserved, with the subject positioned in the foreground and the background in the background. The compression artifacts do not significantly distort the overall spatial arrangement.
-> - **Dominant Hue**: The dominant hue in the image is a mix of green and brown, with the green being more prominent in the background and the brown in the subject's fur.
+> - **Color Blobs**: The image retains some color blobs, although they are distorted due to the compression artifacts.
+> - **Silhouette Outlines**: The silhouette outlines of the object are still discernible, albeit with some distortion.
+> - **Spatial Layout**: The spatial layout of the object is recognizable, though the edges and finer details are lost.
+> - **Dominant Hue**: The dominant hue is still visible, but the color is less saturated and more muted due to the compression.
 > 
 > #### MOST DEGRADED:
-> - **Region**: The top-left and background regions are the most degraded. The compression artifacts are most pronounced in these areas, making the image appear blocky and losing fine details.
-> - **Feature**: The most destroyed feature is the fine detail in the background and the edges of the subject. The compression artifacts obscure the finer details, making it difficult to discern specific textures or patterns in these regions.
-> 
-> In summary, the image has JPEG compression artifacts, particularly in the top-left and background regions, which obscure fine details and make the image appear blocky. The subject's silhouette and the overall spatial layout are still recognizable, but the compression artifacts significantly degrade the image quality.
+> - **Top-Left and Center Regions**: These areas show the most significant JPEG compression artifacts. The blocky patterns and loss of detail are most pronounced here.
 
 #### 🔧 Verification Tool Results
 
 > • Jpeg accounts for 1.3% of all failures (67 images). Most commonly misclassified: cat(13), automobile(10), truck(8). Most common wrong predictions: dog(17), automobile(12), airplane(9). Avg distortion classifier confidence: 0.4302.
-> • 81% of jpeg failures in epoch 0 — model never learned to handle this distortion type. Strong signal: add this distortion to training augmentation.
+> • 81% of jpeg images already failed in the first epoch; 19% failed for the first time later (the model had them right earlier). This is the epoch of FIRST failure, so it does not show how many failures remain at the end.
 > • Top confusion pairs for jpeg: cat→dog (10 cases), truck→automobile (5 cases), automobile→truck (4 cases)
 
-#### Turn 2 — Synthesised Analysis (iteration 2)
+#### Turn 2 — Synthesised Analysis (iteration 1)
 
 **🔗 Shared Failure Pattern**
 
-> JPEG compression artifacts
+> JPEG compression artifacts, particularly blocky distortions and color banding, are present in all images and are the most direct cause of the wrong predictions.
 
 **⭕↔⚠️  Typical vs Outlier**
 
-> The typical images (Image 1, Image 3, Image 5) do not show significant JPEG artifacts, while the outlier images (Image 2, Image 4, Image 6) do exhibit these artifacts. The typical images are correctly predicted, while the outliers are misclassified due to the presence of JPEG artifacts.
+> The typical images (cluster-centroid) and the outlier images fail for the same reason: JPEG compression artifacts. The typical images show less severe artifacts, while the outlier images show more pronounced blockiness and color banding.
 
 **❌ What Misled the Model**
 
-> The JPEG compression artifacts in the outlier images, particularly the blocky patterns and pixelation, can be visually similar to certain features of the predicted classes. For example, the blocky patterns in Image 2 can resemble the silhouette of a horse, and the pixelation in Image 6 can resemble the texture of a deer.
+> The blocky distortions and color banding in the images, especially in the top-left and center regions, resemble the features of the predicted classes (e.g., horse, bird, frog). These artifacts can be mistaken for the characteristics of the predicted classes.
 
 **📊 Confidence Assessment**
 
-> The distortion is subtle at 32×32 resolution, but the JPEG artifacts are clearly visible and can be identified as the cause of misclassification. The tagger confidence shown (e.g., 0.4688) reflects the model's uncertainty in distinguishing between the classes due to the visual similarity of the artifacts to the predicted classes.
+> The distortion is obvious at 32×32 resolution, as the blocky patterns and color banding are clearly visible and interfere with the model's ability to accurately classify the images.
 
 **🎯 Root Cause**
 
-> JPEG compression artifacts obscure fine details and create blocky patterns that can visually resemble certain features of the predicted classes, leading to misclassification.
+> JPEG compression artifacts, particularly blocky distortions and color banding, interfere with the model's ability to distinguish between the classes, leading to misclassification.
 
 ### 4.3  Pixelate — 2 failures (0.0%)
 
 **Most misclassified true classes:** deer (1), truck (1)  
 **Most common wrong predictions:** ship (1), horse (1)  
 **Avg distortion confidence:** 0.2706  
-**Epoch distribution:** ep0:2
+**Epoch an image first failed:** ep0:2
 
 **Images analysed (after semantic deduplication):**
 
 | # | File | Role | True | Predicted | Dist. Conf. |
 |---|------|------|------|-----------|-------------|
-| 1 | `f70a69d8714e47c19ad3c05c21c14eaf8483b52a.png` | ⭕ typical · d=8.654 | deer | ship | `0.2631` |
-| 2 | `f897316cc702fe8d94956cfb5635abe77226aef7.png` | ⭕ typical · d=8.654 | truck | horse | `0.2782` |
+| 1 | `f897316cc702fe8d94956cfb5635abe77226aef7.png` | ⭕ typical · d=9.427 | truck | horse | `0.2782` |
+| 2 | `f70a69d8714e47c19ad3c05c21c14eaf8483b52a.png` | ⭕ typical · d=9.427 | deer | ship | `0.2631` |
 
 #### Turn 1 — Visual Observations (no labels)
 
@@ -369,45 +354,39 @@
 > ### Image 1: Pixelate Degradation Analysis
 > 
 > #### ARTIFACTS:
-> - **Pixelate Degradation**: The image appears to have pixelate degradation, as the original pixel structure is visible, and the image looks blocky and lacks smooth transitions.
+> - **Pixelate Degradation**: The image appears to be pixelated, which is evident from the blocky appearance of the colors. The degradation is visible across the entire image, with no specific region standing out more than others.
 > 
 > #### SURVIVING STRUCTURE:
-> - **Color Blobs**: The image shows distinct color blobs, which are the result of the pixelate effect. The colors are not smooth but rather appear as blocks of color.
-> - **Silhouette Outlines**: Silhouette outlines are partially visible, especially around the edges of the object, where the color blocks transition.
-> - **Spatial Layout**: The spatial layout is somewhat discernible, with the object having a recognizable shape, although it is fragmented due to the pixelate effect.
-> - **Dominant Hue**: The dominant hue is not clearly defined due to the pixelate effect, but there are distinct areas of blue and yellow.
+> - **Color Blobs**: The image retains some color information, but the colors are not distinct and appear as large, uniform blocks. The color blobs are not well-defined and lack fine detail.
+> - **Silhouette Outlines**: There are no clear silhouette outlines. The image lacks sharp edges and boundaries, making it difficult to discern individual objects or shapes.
+> - **Spatial Layout**: The spatial layout is somewhat recognizable, as the arrangement of the color blocks suggests a grid-like structure, which is typical of the CIFAR-10 dataset. However, the details within the grid are lost due to the pixelation.
+> - **Dominant Hue**: The image has a mix of colors, but the dominant hues are not clear due to the pixelation. The colors appear muted and less saturated compared to the original image.
 > 
 > #### MOST DEGRADED:
-> - **Edges and Background**: The edges and background are the most degraded regions. The pixelate effect is most noticeable in these areas, where the color blocks are less defined and the transitions between colors are abrupt.
+> - **Most Degraded Region**: The entire image is equally degraded. The pixelation affects the color blocks uniformly, making it impossible to identify any specific region as more degraded than others.
 > 
 > ### Summary:
-> The image shows pixelate degradation, with the most significant degradation occurring in the edges and background. The surviving structure includes color blobs and partial silhouette outlines, but the spatial layout and dominant hue are not clearly defined due to the blocky nature of the image.
+> The image is pixelated, and the pixelation affects the entire image uniformly. The surviving structure includes color blobs and a grid-like spatial layout, but the details are lost due to the degradation. The most degraded region is the entire image, as the pixelation is consistent across all areas.
 > 
 > Image 2 (typical):
-> ### Image 2: Pixelate Degradation Analysis
+> ### Image 2: Pixelate
 > 
 > #### ARTIFACTS:
-> - **Pixelate Degradation**: The image appears to be pixelated, which is evident from the blocky appearance of the image. The degradation is visible across the entire image, with no specific region standing out more than others.
+> The image appears to be pixelated, with a noticeable degradation in the visual quality. The pixelation is most apparent in the center region of the image, where the details are significantly less sharp and the image looks blocky. The edges and background also show some pixelation, but it is less pronounced compared to the center.
 > 
 > #### SURVIVING STRUCTURE:
-> - **Color Blobs**: The image retains some color information, but the colors are not distinct and appear as large, uniform blocks. The color blobs are not sharp and are spread across the image.
-> - **Silhouette Outlines**: There are no clear silhouette outlines. The image lacks fine details that would define shapes or objects.
-> - **Spatial Layout**: The spatial layout is somewhat discernible, as the blocks seem to follow a grid-like pattern, which is typical of pixelated images.
-> - **Dominant Hue**: The image has a mix of colors, but the dominant hue is not clear due to the pixelation. The colors appear muted and are not distinct enough to identify a single dominant hue.
+> The surviving structure in the image includes color blobs and some spatial layout. The color blobs are somewhat distinguishable, with different shades of blue and brown. The spatial layout is partially visible, with the darker areas forming a shape that could be interpreted as a silhouette or outline of an object. The dominant hue is a mix of blue and brown tones, with the blue being more prominent in the background.
 > 
 > #### MOST DEGRADED:
-> - **Most Degraded Region**: The entire image is equally degraded. There is no specific region that has been more destroyed than others. The pixelation affects the entire image uniformly.
-> 
-> ### Summary:
-> The image is pixelated, and the pixelation is visible across the entire image. The surviving structure includes color blobs and a grid-like spatial layout, but the image lacks fine details and sharp outlines. The most degraded feature is the overall image quality due to the pixelation, which affects the entire image uniformly.
+> The most degraded region is the center of the image. The pixelation is most noticeable here, making it difficult to discern any fine details or textures. The edges and background also show some degradation, but the center is the most affected.
 
 #### 🔧 Verification Tool Results
 
 > • Pixelate accounts for 0.0% of all failures (2 images). Most commonly misclassified: deer(1), truck(1). Most common wrong predictions: ship(1), horse(1). Avg distortion classifier confidence: 0.2706.
-> • 100% of pixelate failures in epoch 0 — model never learned to handle this distortion type. Strong signal: add this distortion to training augmentation.
+> • 100% of pixelate images already failed in the first epoch; 0% failed for the first time later (the model had them right earlier). This is the epoch of FIRST failure, so it does not show how many failures remain at the end.
 > • Top confusion pairs for pixelate: deer→ship (1 cases), truck→horse (1 cases)
 
-#### Turn 2 — Synthesised Analysis (iteration 2)
+#### Turn 2 — Synthesised Analysis (iteration 1)
 
 **🔗 Shared Failure Pattern**
 
@@ -415,37 +394,37 @@
 
 **⭕↔⚠️  Typical vs Outlier**
 
-> Both images exhibit pixelate degradation, which is the primary visual artifact affecting the model's prediction.
+> Both images exhibit pixelate degradation, and the typical image (Image 1) and the outlier image (Image 2) both fail due to the same visual artifact. The degradation affects the entire image uniformly, making it difficult to discern fine details or textures.
 
 **❌ What Misled the Model**
 
-> The pixelate effect in both images creates color blobs and silhouette outlines that resemble the shapes of the predicted classes (ship and horse).
+> The center region of Image 2, where the pixelation is most pronounced, resembles the silhouette of a ship, which is the predicted class. The blue and brown color blobs in the background and the grid-like structure in Image 1 could be misinterpreted as the silhouette of a truck, leading to the wrong prediction.
 
 **📊 Confidence Assessment**
 
-> The distortion is obvious at 32×32 resolution, as the blocky nature of the pixelate effect is clearly visible, making it easy to identify the degradation. The tagger confidence (0.2631 and 0.2782) suggests that the model is not very confident in its predictions, which aligns with the degradation affecting the image.
+> The distortion is obvious at 32×32 resolution. The pixelation is uniform across the entire image, making it clear that the images are not clean and are heavily distorted.
 
 **🎯 Root Cause**
 
-> The pixelate effect creates ambiguous color blobs and silhouette outlines that visually resemble the shapes of the predicted classes, leading to misclassification.
+> The uniform pixelation across the entire image leads to the misinterpretation of the image content, as the model cannot distinguish the fine details due to the degradation.
 
 ### 4.4  Noise — 18 failures (0.4%)
 
 **Most misclassified true classes:** cat (3), deer (3), ship (3), frog (2), bird (2)  
 **Most common wrong predictions:** bird (4), airplane (3), dog (3), frog (2), horse (2)  
 **Avg distortion confidence:** 0.5255  
-**Epoch distribution:** ep0:13 · ep1:3 · ep2:2
+**Epoch an image first failed:** ep0:13 · ep1:3 · ep2:2
 
 **Images analysed (after semantic deduplication):**
 
 | # | File | Role | True | Predicted | Dist. Conf. |
 |---|------|------|------|-----------|-------------|
-| 1 | `923c037ae29d5a008d26c7eed55b179065fdc7c2.png` | ⭕ typical · d=4.441 | deer | bird | `0.7050` |
-| 2 | `ae965fede06261b355c47b7eec3fffb53a1b2390.png` | ⭕ typical · d=4.733 | deer | bird | `0.5860` |
-| 3 | `8457301456aa7e8474c4a2a0ad49a2cbbf879747.png` | ⭕ typical · d=6.562 | frog | bird | `0.2525` |
-| 4 | `f0b84f3bd77dfff521cf6bbd758468a386735d87.png` | ⚠️ outlier · d=21.830 | cat | dog | `0.6751` |
-| 5 | `8edbe5432c46445a6cd1048bf4866d2498eca527.png` | ⚠️ outlier · d=21.106 | truck | automobile | `0.5773` |
-| 6 | `439b14a3d94ead9dba79f182453835496af496d7.png` | ⚠️ outlier · d=19.753 | automobile | airplane | `0.4763` |
+| 1 | `50a012c36b44d91a61e4de17c69cf41150721b58.png` | ⭕ typical · d=4.724 | cat | horse | `0.4804` |
+| 2 | `923c037ae29d5a008d26c7eed55b179065fdc7c2.png` | ⭕ typical · d=5.998 | deer | bird | `0.7050` |
+| 3 | `ae965fede06261b355c47b7eec3fffb53a1b2390.png` | ⭕ typical · d=7.573 | deer | bird | `0.5860` |
+| 4 | `8edbe5432c46445a6cd1048bf4866d2498eca527.png` | ⚠️ outlier · d=25.482 | truck | automobile | `0.5773` |
+| 5 | `30e71851ca96d829d75862efb09742241670337f.png` | ⚠️ outlier · d=20.930 | dog | cat | `0.5391` |
+| 6 | `439b14a3d94ead9dba79f182453835496af496d7.png` | ⚠️ outlier · d=19.523 | automobile | airplane | `0.4763` |
 
 #### Turn 1 — Visual Observations (no labels)
 
@@ -453,135 +432,119 @@
 > ### Image 1: Noise Tagged Image
 > 
 > #### ARTIFACTS:
-> - The image appears to be heavily degraded, with no discernible features or structures that can be identified as noise. The entire image is uniformly blurred and lacks any clear color or shape.
+> - The image appears to be heavily pixelated, with no discernible features or structures that can be identified as noise. The pixelation is uniform across the entire image, suggesting that the image is not a typical example of noise but rather a low-resolution or heavily compressed image.
 > 
 > #### SURVIVING STRUCTURE:
-> - No surviving structure is visible. The image is entirely indistinguishable, with no color blobs, silhouette outlines, or spatial layout that can be identified.
+> - There is no surviving structure or color blobs that can be identified. The image is entirely composed of pixelated blocks with no clear spatial layout or dominant hue.
 > 
 > #### MOST DEGRADED:
-> - The entire image is equally degraded. There are no specific regions or features that stand out as more or less destroyed. The image is uniformly blurred, making it impossible to identify any surviving structure or detail.
+> - The entire image is most degraded. The pixelation is uniform across the top-left, center, and background, with no specific region being more affected than others. The image lacks any recognizable features or structures, making it difficult to determine any surviving visual information.
 > 
 > Image 2 (typical):
-> ### Image 2: Noise Tagged Image
+> ### Image 2 Analysis
 > 
 > #### ARTIFACTS:
-> - The image appears to be heavily degraded, with no discernible features or structures that can be identified as noise. The entire image is uniformly blurred and lacks any clear color or shape.
+> The image appears to be blurry and lacks sharpness, which is consistent with noise degradation. The entire image seems to be affected, with no clear regions that stand out as particularly noisy or degraded.
 > 
 > #### SURVIVING STRUCTURE:
-> - There is no surviving structure or color blobs that can be identified. The image is entirely indistinguishable from a uniform blur.
+> The image contains some faint color blobs and a general sense of spatial layout. The colors are muted, and the image lacks distinct edges or clear shapes. The dominant hue seems to be a mix of dark and light shades, possibly indicating a natural scene with some vegetation.
 > 
 > #### MOST DEGRADED:
-> - The entire image is equally degraded. There are no specific regions or features that stand out as more or less destroyed. The image is uniformly blurred, with no distinguishable elements.
-> 
-> ### Conclusion:
-> The image is not a typical example of noise. It appears to be uniformly blurred, with no visible color or shape. The degradation is consistent across the entire image, and no specific regions or features can be identified as more or less destroyed. The image is likely a result of a different type of degradation or corruption, such as Gaussian blur or a similar smoothing effect.
+> The entire image is affected by the noise degradation. There are no specific regions that appear more degraded than others. The lack of sharpness and the presence of noise make it difficult to discern any particular feature or structure that has been destroyed more than others. The image appears uniformly affected by the noise, with no clear surviving structure or distinct features.
 > 
 > Image 3 (typical):
-> ### Image 3: Noise Tagged
+> ### Image 3: Noise Tagged Image
 > 
 > #### ARTIFACTS:
-> The image appears to be heavily degraded, with no discernible structure or color. The entire image looks like a uniform blur with no clear regions or features that can be identified as noise or any other artifact.
+> - The image appears to be heavily degraded, with no discernible structure or color blobs. The entire image looks like a uniform blur, with no clear edges or distinct regions.
 > 
 > #### SURVIVING STRUCTURE:
-> No surviving structure is visible. The image lacks any color blobs, silhouette outlines, or spatial layout. The dominant hue is indistinguishable due to the overall blurriness.
+> - There is no surviving structure. The image is entirely indistinguishable, with no visible color or shape that could be interpreted as a silhouette or spatial layout.
 > 
 > #### MOST DEGRADED:
-> The entire image is equally degraded. There are no specific regions that stand out as more or less destroyed. The blurriness is uniform across the image, making it impossible to identify any particular feature or region as the most degraded.
-> 
-> ### Conclusion:
-> The image is not representative of noise. It appears to be a completely blurred image with no discernible structure or features. The degradation is uniform across the entire image, and no specific region or feature can be identified as more or less destroyed.
+> - The entire image is equally degraded. There are no specific regions that stand out as more or less destroyed. The entire image is uniformly blurred, making it impossible to identify any surviving structure or features.
 > 
 > Image 4 (outlier):
 > ### Image 4: Noise Tagged
 > 
 > #### ARTIFACTS:
-> The image appears to be heavily pixelated, with no discernible structure or color. The pixelation is uniform across the entire image, suggesting that the image is indeed noisy or has been heavily degraded.
+> The image appears to be heavily pixelated, with no discernible structure or color patterns that resemble typical CIFAR-10 images. The pixelation is uniform across the entire image, suggesting that the image is indeed noisy or corrupted.
 > 
 > #### SURVIVING STRUCTURE:
-> No surviving structure is visible. The image is composed of a uniform pattern of pixels, with no color blobs, silhouette outlines, or spatial layout that can be identified.
+> No surviving structure is visible. The image is composed of a uniform distribution of pixels, with no recognizable color blobs, silhouette outlines, or spatial layout. The dominant hue is a mix of various colors, but there is no coherent pattern or shape that could be associated with any object.
 > 
 > #### MOST DEGRADED:
-> The entire image is equally degraded. There are no specific regions that stand out as more or less degraded than others. The pixelation is consistent across the top-left, center, and background, as well as the edges of the image.
+> The entire image is most degraded. The pixelation is uniform across all regions (top-left, center, background, edges), and there is no surviving structure or information that could be used to identify any object or class. The image appears to be completely corrupted or noisy.
 > 
 > Image 5 (outlier):
-> ### Image 5: Outlier (cluster dist = 21.106)
+> ### Image 5: Noise Tagged
 > 
 > #### ARTIFACTS:
-> - **Noise Degradation**: The image appears to have some noise degradation, particularly in the center region. The colors are not as distinct or uniform as they would be in a clean image. There are some areas where the colors seem to blend or overlap in an unusual way, which is not typical of the CIFAR-10 dataset.
+> The image appears to be heavily degraded, with no discernible structure or color. The entire image looks like a random assortment of pixels, with no clear patterns or shapes. This suggests that the image is indeed noisy and does not contain any recognizable visual information.
 > 
 > #### SURVIVING STRUCTURE:
-> - **Color Blobs**: There are still visible color blobs, but they are not as sharp or defined as they should be. The colors seem to be clustered in certain areas, but the boundaries between the blobs are not clear.
-> - **Silhouette Outlines**: The silhouette outlines are somewhat discernible, but they are not as crisp as they would be in a clean image. The edges of the objects are not well-defined, and there is some blurring or distortion.
-> - **Spatial Layout**: The spatial layout is somewhat recognizable, but the arrangement of the objects is not as clear as it should be. The objects appear to be in a grid-like pattern, but the spacing and alignment are not as precise.
-> - **Dominant Hue**: The dominant hues are still present, but they are not as vivid or distinct as they should be. The colors are muted and there is a lack of contrast.
+> No surviving structure is visible. The image lacks any color blobs, silhouette outlines, or spatial layout. The dominant hue is not discernible due to the noise.
 > 
 > #### MOST DEGRADED:
-> - **Center Region**: The center region of the image appears to be the most degraded. The colors are not as distinct, and there is a noticeable lack of sharpness and definition. The blending of colors in this area is unusual and suggests noise degradation.
-> 
-> In summary, the image shows signs of noise degradation, particularly in the center region. The color blobs and silhouette outlines are still present but are not as sharp or defined as they should be. The spatial layout is somewhat recognizable, but the arrangement of the objects is not as precise. The most degraded region is the center, where the colors are not as distinct and there is a lack of sharpness.
+> The entire image is most degraded. There are no specific regions that stand out as more or less degraded than others. The noise is uniformly distributed across the entire image, making it impossible to identify any surviving features or structures.
 > 
 > Image 6 (outlier):
-> ### Image 6: Outlier (cluster dist = 19.753)
+> ### Image 6: Outlier (cluster dist = 19.523)
 > 
 > #### ARTIFACTS:
-> - **Noise Degradation**: The image appears to have some noise degradation, particularly in the center region. The pixels in this area seem to be less distinct and more blurred compared to the surrounding areas.
+> The image appears to be heavily degraded, with no discernible structure or color. The entire image looks like a uniform blur with no clear regions or features that can be identified as noise or surviving structure.
 > 
 > #### SURVIVING STRUCTURE:
-> - **Color Blobs**: There are some color blobs visible, but they are not well-defined. The colors seem to be smeared and not clearly separated.
-> - **Silhouette Outlines**: Silhouette outlines are not clearly visible. The edges of the objects are not sharp, and the transitions between different colors are not distinct.
-> - **Spatial Layout**: The spatial layout is somewhat discernible, but the details are not clear. The image appears to have a general shape, but the finer details are lost.
-> - **Dominant Hue**: The dominant hue seems to be a mix of blue and white, but the image lacks the clarity to determine a single dominant color.
+> Not visible. The image lacks any identifiable color blobs, silhouette outlines, or spatial layout. The entire image appears to be a uniform blur, with no distinct regions or dominant hues.
 > 
 > #### MOST DEGRADED:
-> - **Center Region**: The center region of the image is the most degraded. The pixels here are less distinct, and the color transitions are not clear. This area appears to have the most noise and lacks sharpness.
-> 
-> In summary, the image shows some noise degradation, particularly in the center region, which makes the color blobs and silhouette outlines less distinct. The spatial layout is somewhat recognizable, but the finer details are lost due to the degradation. The most degraded region is the center of the image.
+> The entire image is most degraded. There are no regions that stand out as being more or less affected by the degradation. The image is uniformly blurred, with no surviving structure or identifiable features.
 
 #### 🔧 Verification Tool Results
 
 > • Noise accounts for 0.4% of all failures (18 images). Most commonly misclassified: cat(3), deer(3), ship(3). Most common wrong predictions: bird(4), airplane(3), dog(3). Avg distortion classifier confidence: 0.5255.
-> • 72% of noise failures in epoch 0 — model never learned to handle this distortion type. Strong signal: add this distortion to training augmentation.
+> • 72% of noise images already failed in the first epoch; 28% failed for the first time later (the model had them right earlier). This is the epoch of FIRST failure, so it does not show how many failures remain at the end.
 > • Top confusion pairs for noise: cat→dog (2 cases), deer→bird (2 cases), ship→airplane (2 cases)
 
-#### Turn 2 — Synthesised Analysis (iteration 2)
+#### Turn 2 — Synthesised Analysis (iteration 1)
 
 **🔗 Shared Failure Pattern**
 
-> The images are uniformly blurred and lack any clear color or shape, making it impossible to identify any surviving structure or detail.
+> The images are heavily pixelated or blurred, which makes it difficult to discern the original content, leading to misclassification.
 
 **⭕↔⚠️  Typical vs Outlier**
 
-> The typical images (Image 1, Image 2, Image 3) are uniformly blurred and lack any clear structure or color, while the outlier images (Image 4, Image 5, Image 6) show some noise degradation, particularly in the center region, which makes the color blobs and silhouette outlines less distinct.
+> The typical images (cat, deer, deer) are heavily pixelated or blurred, while the outlier images (truck, dog, automobile) are also heavily pixelated or blurred. The mechanism of misclassification appears to be the same for both groups.
 
 **❌ What Misled the Model**
 
-> The center region of the images, where the colors are not as distinct and there is a lack of sharpness and definition, misled the model into predicting the wrong class.
+> The heavily pixelated or blurred regions in the images resemble the features of the predicted classes. For example, the pixelated regions in the cat image resemble the features of a horse, and the blurred regions in the deer image resemble the features of a bird.
 
 **📊 Confidence Assessment**
 
-> The distortion is subtle at 32×32 resolution, but the tagger's confidence in the wrong predictions (0.7050, 0.5860, 0.2525, 0.6751, 0.5773, 0.4763) indicates that the model was misled by the subtle noise and blurring.
+> The distortion confidence values provided suggest that the model is confident in its predictions, which is consistent with the heavily pixelated or blurred nature of the images. The model is likely misclassifying due to the lack of clear visual information.
 
 **🎯 Root Cause**
 
-> The model was misled by the subtle noise and blurring in the center region of the images, which made the color blobs and silhouette outlines less distinct and led to the wrong class prediction.
+> The heavily pixelated or blurred nature of the images makes it difficult for the model to distinguish between the classes, leading to misclassification.
 
 ### 4.5  None — 4913 failures (96.2%)
 
 **Most misclassified true classes:** cat (799), deer (671), bird (624), dog (515), truck (459)  
 **Most common wrong predictions:** dog (994), bird (688), ship (507), cat (488), airplane (478)  
 **Avg distortion confidence:** 0.0000  
-**Epoch distribution:** ep0:4072 · ep1:501 · ep2:340
+**Epoch an image first failed:** ep0:4072 · ep1:501 · ep2:340
 
 **Images analysed (after semantic deduplication):**
 
 | # | File | Role | True | Predicted | Dist. Conf. |
 |---|------|------|------|-----------|-------------|
-| 1 | `0c4d9db3d8db071765d677d758414437f7807968.png` | ⭕ typical · d=0.630 | cat | dog | `0.0000` |
-| 2 | `08724f79452de49018c0b94ccae49d628bd8bd31.png` | ⭕ typical · d=0.971 | dog | airplane | `0.0000` |
-| 3 | `0f83803efb01c41a3a0f08b78183e183e37ecc06.png` | ⭕ typical · d=2.067 | airplane | bird | `0.0000` |
-| 4 | `0f51181a2617cef46fa522582ed69468e5fe4e68.png` | ⚠️ outlier · d=24.676 | deer | bird | `0.0000` |
-| 5 | `0c81502bdcfae7ae77be976778219914e1f033c9.png` | ⚠️ outlier · d=24.443 | truck | automobile | `0.0000` |
-| 6 | `098ea2899978fd685d615fb456d735210d5efbbb.png` | ⚠️ outlier · d=24.189 | truck | automobile | `0.0000` |
+| 1 | `08d6ca0f501cb44a2612eb333d928950d8381049.png` | ⭕ typical · d=0.754 | cat | bird | `0.0000` |
+| 2 | `050c0cde0379f9808eb4e3c5572f5fc574c4fc3a.png` | ⭕ typical · d=1.478 | cat | frog | `0.0000` |
+| 3 | `09fcedcdc2187ecca1a3eff5b454fa0e664fb551.png` | ⭕ typical · d=1.509 | cat | dog | `0.0000` |
+| 4 | `0f51181a2617cef46fa522582ed69468e5fe4e68.png` | ⚠️ outlier · d=26.726 | deer | bird | `0.0000` |
+| 5 | `0995b5bbe1bfb49e79bc6f6f063a2239bc85533f.png` | ⚠️ outlier · d=26.492 | truck | ship | `0.0000` |
+| 6 | `0e0dfe3b8e79bf1e259ddb6ed3f976fe0449780b.png` | ⚠️ outlier · d=26.379 | cat | dog | `0.0000` |
 
 #### Turn 1 — Visual Observations (no labels)
 
@@ -592,115 +555,92 @@
 > The image appears clean with no visible degradation such as blur, low contrast, or odd colors. The tagger's assessment of "NONE" for blur, noise, pixelation, and JPEG artifacts is supported by the image.
 > 
 > #### CONTENT:
-> - **Object Outline:** The object has a distinct outline with a clear shape, suggesting it is not heavily pixelated or distorted.
-> - **Size in the Frame:** The object is relatively large in the frame, taking up a significant portion of the image.
-> - **Pose or Viewpoint:** The object is viewed from a frontal perspective, allowing for a clear view of its shape and features.
-> - **Cropping or Occlusion:** The object is not occluded by other elements in the image, and the cropping is centered on the object, providing a full view of its shape.
-> - **Background:** The background is plain and does not contain any distracting elements. The colors of the background are similar to the object, which could potentially make it harder to distinguish the object.
+> The image shows a small object with a textured appearance, likely a piece of fabric or a textured surface. The object is centered in the frame and occupies a significant portion of the image. The background is plain and does not provide any additional context or clues about the object's identity. The object's outline is somewhat irregular, and the texture suggests it could be a fabric or a material with a woven or knitted pattern.
 > 
 > #### AMBIGUITY:
-> - **Unusual Angle:** The object is viewed from a frontal angle, which is not unusual and does not contribute to ambiguity.
-> - **Small Size:** The object is not small in the frame, so this is not a factor.
-> - **Camouflage:** The object does not appear to be camouflaged, as the background is plain and similar in color to the object.
-> - **Shapes Shared with Other Categories:** The shape of the object is somewhat ambiguous, as it could be mistaken for other categories such as a bird or a piece of machinery. The lack of fine details and the plain background make it challenging to definitively identify the object.
-> 
-> Overall, the image is clean and well-captured, but the object's shape and the plain background make it difficult to definitively identify the object.
+> The object is small and its texture is quite uniform, which could make it ambiguous. The lack of distinct features or clear edges makes it challenging to determine the object's exact nature. The object's size and texture could be shared with other categories, such as a piece of clothing, a small bag, or a textured surface. The uniformity of the texture and the lack of any distinct features make it difficult to identify the object with certainty.
 > 
 > Image 2 (typical):
-> ### Image 2: Clean and Representative Sample
+> ### Image 2:
 > 
-> #### Quality Check:
-> - The image appears clean with no visible degradation such as blur, noise, pixelation, or JPEG artifacts. The colors and contrasts are consistent and there are no signs of distortion that the tagger might have missed.
+> #### QUALITY CHECK:
+> The image appears clean with no visible degradation such as blur, noise, pixelation, or JPEG artifacts. The colors and contrast are consistent, and there are no signs of distortion that the tagger might have missed.
 > 
-> #### Content:
-> - The object in the image is a small, irregularly shaped object with a mix of light and dark tones.
-> - The object is positioned centrally in the frame and is relatively small compared to the overall size of the image.
-> - The background is plain and does not contain any other objects or elements that could provide additional context or clues about the object's identity.
-> - The object's outline is somewhat ambiguous due to its irregular shape and the lack of distinct features.
+> #### CONTENT:
+> The image shows a small object with a distinct shape, likely a piece of food or a small animal. The object has a rounded top and a narrower base, resembling a cone or a small animal like a mouse or a squirrel. The object is positioned centrally in the frame, and the background is a solid, uniform color, which makes the object stand out.
 > 
-> #### Ambiguity:
-> - The object's shape and coloration make it difficult to identify. It could be mistaken for various small objects such as a piece of food, a toy, or a small electronic device.
-> - The lack of distinct features or context in the background further contributes to the ambiguity of the object's identity.
-> 
-> Overall, the image is clean and representative of a typical sample, making it a good example for analysis and comparison with other images.
+> #### AMBIGUITY:
+> The object is small and positioned in a way that makes it difficult to determine its exact nature. The shape is somewhat ambiguous, as it could be a food item or a small animal. The lack of additional context or surrounding elements makes it challenging to identify the object with certainty. The uniform background does not provide any additional clues about the object's identity.
 > 
 > Image 3 (typical):
 > ### Image 3: Clean and Representative Sample
 > 
 > #### QUALITY CHECK:
-> - The image appears clean with no visible degradation such as blur, noise, pixelation, or JPEG artifacts. The colors are consistent and there are no signs of distortion that the tagger missed.
+> The image appears clean with no visible degradation such as blur, noise, pixelation, or JPEG artifacts. The colors are consistent and there is no noticeable distortion.
 > 
 > #### CONTENT:
-> - The object in the image is a bird, specifically a blue jay.
-> - The bird is positioned in the center of the frame, occupying a significant portion of the image.
-> - The bird is in a side profile, facing to the left.
-> - The background is plain and consists of a uniform green color, which is typical of grass or a similar natural setting.
+> The object in the image is a cat. The cat is positioned in a way that it is facing slightly towards the camera, with its head turned to the side. The cat's size in the frame is medium, taking up a significant portion of the image. The background is plain and does not contain any clutter or objects that could be mistaken for the cat. The cat's fur appears to be a mix of orange and white, which is typical for certain breeds of cats.
 > 
 > #### AMBIGUITY:
-> - The bird's outline is clear, and the blue and white coloration is distinct and easily recognizable.
-> - The size of the bird in the frame is large enough to be easily identified as a bird.
-> - The bird's pose and coloration are not ambiguous and are consistent with the typical appearance of a blue jay.
-> - There are no unusual angles or shapes that would make the bird hard to recognize. The bird's features, such as its beak, wings, and tail, are clearly visible and distinct.
-> 
-> Overall, this image is a clean and representative sample of a blue jay, with no ambiguity in its identification.
+> The cat is recognizable due to its distinct features such as the shape of its head, the position of its ears, and the pattern of its fur. However, the angle at which the cat is positioned might make it slightly harder to identify certain details, such as the shape of its eyes or the texture of its fur. The cat's size and the plain background also contribute to its clarity and recognizability. There are no shapes or colors in the background that could be easily confused with the cat.
 > 
 > Image 4 (outlier):
-> ### Image 4
+> ### Image 4:
 > 
 > #### QUALITY CHECK:
-> The image appears clean with no visible degradation such as blur, low contrast, or odd colors. The tagger's assessment of "NONE" for these issues is supported by the image's clarity.
+> The image appears clean with no visible degradation such as blur, low contrast, or odd colors. The tagger's assessment of "NONE" for blur, noise, pixelation, and JPEG artifacts is supported by the image's clarity.
 > 
 > #### CONTENT:
-> - **Object Outline:** The object in the image appears to be a small, elongated figure with a distinct head and body, resembling a deer or antelope.
+> - **Object Outline:** The object in the image appears to be a small, elongated figure with a distinct head and tail, resembling a small animal or insect.
 > - **Size in the Frame:** The object is relatively small compared to the overall size of the image, taking up a significant portion of the frame but not dominating it.
-> - **Pose or Viewpoint:** The object is positioned in a side profile, with its head slightly tilted upwards, giving a sense of movement or alertness.
+> - **Pose or Viewpoint:** The object is positioned horizontally, with its head and tail extending in opposite directions. The pose suggests a side view.
 > - **Cropping or Occlusion:** The object is fully visible without any significant cropping or occlusion. The background is plain and does not interfere with the object's visibility.
 > - **Background:** The background is a uniform, light color, which contrasts with the object, making it stand out.
 > 
 > #### AMBIGUITY:
-> - **Unusual Angle:** The side profile and the tilt of the head could make it ambiguous at first glance, as it might resemble other animals or objects.
-> - **Small Size:** The object is small, which could contribute to the difficulty in recognizing it.
-> - **Shapes Shared with Other Categories:** The elongated shape and the presence of a head and body could be shared with other categories, such as birds or small mammals, which might make it harder to identify.
+> - **Unusual Angle:** The side view of the object could be ambiguous as it does not provide a clear indication of the object's identity.
+> - **Small Size:** The object is small, which could make it difficult to identify, especially if it is similar to other small animals or insects.
+> - **Shapes Shared with Other Categories:** The elongated shape with a distinct head and tail could be shared with other categories such as insects or small birds. The lack of additional context or features makes it challenging to distinguish the object definitively.
 > 
-> Overall, the image is clean and well-captured, with the object clearly visible against a plain background. The small size and the side profile pose some ambiguity, but the image quality is good, and the object is not obscured or distorted.
+> Overall, the image is clean and well-captured, but the object's small size and ambiguous features make it challenging to identify with certainty.
 > 
 > Image 5 (outlier):
 > ### Image 5:
 > 
 > #### QUALITY CHECK:
-> The image appears clean with no visible degradation such as blur, noise, pixelation, or JPEG artifacts. The colors and contrast are consistent and there are no signs of distortion that the tagger might have missed.
+> The image appears clean with no visible degradation such as blur, noise, pixelation, or JPEG artifacts. The colors are consistent and there is no low contrast or odd coloration that could be indicative of image degradation.
 > 
 > #### CONTENT:
-> The object in the image is a yellow and black object with a distinct shape. It appears to be a rectangular block with rounded edges, possibly a toy or a small object. The object is centered in the frame and takes up a significant portion of the image. The background is plain and does not provide any additional context or clues about the object's identity.
+> The image shows a cluster of dark green shapes with a lighter green outline. The shapes are irregular and somewhat clustered together. The size of the shapes is relatively small compared to the overall frame, and they are not fully visible, suggesting some cropping or partial occlusion. The background is plain white, which contrasts with the green shapes, making them stand out.
 > 
 > #### AMBIGUITY:
-> The object is hard to recognize due to its ambiguous shape and color. The yellow and black coloration could be associated with various objects, such as a toy, a piece of food, or a small electronic device. The lack of additional context or features in the image makes it challenging to determine the exact nature of the object. The object's size and shape are not typical of any specific category, which adds to the ambiguity.
+> The object is hard to recognize due to its irregular shape and the lack of distinct features. The shapes are clustered together, which could make it difficult to discern individual objects. The shapes could be interpreted as leaves, parts of a plant, or abstract shapes, but the lack of clear edges and distinct features makes it ambiguous. The shapes are similar in color to each other, which could lead to confusion with other categories that have similar coloration. The irregularity and clustering of the shapes add to the ambiguity.
 > 
 > Image 6 (outlier):
 > ### Image 6
 > 
 > #### QUALITY CHECK:
-> The image appears clean with no visible degradation such as blur, noise, pixelation, or JPEG artifacts. The colors are consistent and there is no evidence of low contrast or unusual coloration that could have been missed by the tagger.
+> The image appears clean with no visible degradation such as blur, low contrast, or odd colors. The tagger's assessment of "NONE" for blur, noise, pixelation, and JPEG artifacts is supported by the visual inspection.
 > 
 > #### CONTENT:
-> - **Object Outline:** The object has a distinct outline with a rectangular shape and rounded edges. It appears to be a blocky structure with a slightly irregular shape.
-> - **Size in the Frame:** The object is medium-sized, taking up a significant portion of the image but not dominating the entire frame.
-> - **Pose or Viewpoint:** The object is viewed from a slightly angled perspective, giving a sense of depth and dimensionality.
-> - **Cropping or Occlusion:** The object is fully visible with no apparent cropping or occlusion. The background is plain and does not distract from the object.
-> - **Background:** The background is a uniform dark color, which contrasts with the lighter color of the object, making it stand out.
+> - **Outline:** The object has a distinct, irregular shape with a dark center and lighter edges.
+> - **Size in the frame:** The object is relatively small compared to the overall image size, occupying a central position.
+> - **Pose or viewpoint:** The object is viewed from a direct frontal perspective, with no significant rotation or tilt.
+> - **Cropping or occlusion:** The object is fully visible without any cropping or occlusion.
+> - **Background:** The background is plain and does not contain any additional elements or textures that could provide context.
 > 
 > #### AMBIGUITY:
-> - **Unusual Angle:** The object's shape and angle make it somewhat ambiguous, as it could be interpreted as a variety of objects depending on the viewer's perspective.
-> - **Small Size:** While the object is not tiny, its size relative to the frame and the lack of context make it challenging to identify precisely.
-> - **Camouflage:** The object does not have a pattern that would suggest camouflage, but its shape and color could be mistaken for other objects.
-> - **Shapes Shared with Other Categories:** The object's shape is somewhat generic and could be mistaken for other categories such as a piece of furniture, a toy, or a small electronic device.
+> - **Unusual angle:** The object is viewed from a direct frontal angle, which is not unusual and does not contribute to ambiguity.
+> - **Small size:** The object is small, which could make it harder to recognize, but the clean and clear image quality helps in distinguishing it.
+> - **Camouflage:** The object does not appear to be camouflaged; its dark center and lighter edges are distinct.
+> - **Shapes shared with other categories:** The irregular shape and contrast could be shared with other categories, but the clean and clear image quality helps in distinguishing it.
 > 
-> Overall, the object is visually distinct and the lack of context makes it challenging to definitively identify, but there are no signs of degradation that would affect the classification.
+> Overall, the image is clean and free from degradation, and the object's irregular shape and contrast make it challenging to identify, but the lack of additional context or occlusion further complicates the recognition.
 
 #### 🔧 Verification Tool Results
 
 > • None accounts for 96.2% of all failures (4913 images). Most commonly misclassified: cat(799), deer(671), bird(624). Most common wrong predictions: dog(994), bird(688), ship(507). The tagger found no distortion in these images.
-> • 83% of no-distortion failures are in epoch 0 — the model is simply undertrained on these images; more training may help.
+> • 83% of none images already failed in the first epoch; 17% failed for the first time later (the model had them right earlier). This is the epoch of FIRST failure, so it does not show how many failures remain at the end.
 > • Top confusion pairs for none: cat→dog (402 cases), truck→automobile (244 cases), deer→bird (226 cases)
 
 #### Turn 2 — Synthesised Analysis (iteration 1)
@@ -711,19 +651,19 @@
 
 **⭕↔⚠️  Typical vs Outlier**
 
-> The typical images fail due to visual ambiguity, while the outlier images fail due to a likely wrong label.
+> The typical images (cat) and outlier images (deer, truck) fail for the same reason: visual ambiguity between classes. The typical images are clean and the outlier images are small and ambiguous.
 
 **❌ What Misled the Model**
 
-> The object's shape and coloration in the typical images are ambiguous, resembling other classes such as a bird or a piece of machinery. In the outlier images, the object's shape and coloration are ambiguous and could be mistaken for other objects, such as a toy or a small electronic device.
+> The small size and ambiguous features of the objects in the outlier images misled the model, as they resemble features of other classes.
 
 **📊 Confidence Assessment**
 
-> The tagger's confidence in the absence of distortion is high, as the images appear clean and well-captured. However, the ambiguity in the object's shape and coloration makes it challenging to definitively identify the object.
+> The tagger's confidence in the absence of distortion is high, as the images appear clean and the objects are small and ambiguous, which could be misinterpreted by the model.
 
 **🎯 Root Cause**
 
-> The model misclassifies the images due to the visual ambiguity between the object's shape and coloration and other classes.
+> The model misclassified due to visual ambiguity between the classes of the objects in the images.
 
 ---
 
@@ -731,11 +671,11 @@
 
 | Distortion | Root Cause (agent-synthesised, tool-verified) |
 |------------|-----------------------------------------------|
-| **blur** | The misclassification is triggered by the lack of sharpness and detail in the images, which makes it difficult for the model to distinguish between the classes. |
-| **jpeg** | JPEG compression artifacts obscure fine details and create blocky patterns that can visually resemble certain features of the predicted classes, leading to misclassification. |
-| **pixelate** | The pixelate effect creates ambiguous color blobs and silhouette outlines that visually resemble the shapes of the predicted classes, leading to misclassification. |
-| **noise** | The model was misled by the subtle noise and blurring in the center region of the images, which made the color blobs and silhouette outlines less distinct and led to the wrong class prediction. |
-| **none** | The model misclassifies the images due to the visual ambiguity between the object's shape and coloration and other classes. |
+| **blur** | The blurring causes the model to misinterpret the elongated shapes and color blobs as other objects due to the lack of fine detail and sharp edges. |
+| **jpeg** | JPEG compression artifacts, particularly blocky distortions and color banding, interfere with the model's ability to distinguish between the classes, leading to misclassification. |
+| **pixelate** | The uniform pixelation across the entire image leads to the misinterpretation of the image content, as the model cannot distinguish the fine details due to the degradation. |
+| **noise** | The heavily pixelated or blurred nature of the images makes it difficult for the model to distinguish between the classes, leading to misclassification. |
+| **none** | The model misclassified due to visual ambiguity between the classes of the objects in the images. |
 
 ---
 
@@ -746,11 +686,13 @@
 
 | Priority | Recommendation | Description | Addresses | Est. Impact | Card |
 |----------|---------------|-------------|-----------|-------------|------|
-| 🔴 HIGH | **Use label smoothing in the loss** | Hard one-hot targets push the model to be overconfident on classes it cannot tell apart. Use label smoothing in the loss. | none (96.2% of failures) | Better calibration; small accuracy change. | `none-label-smoothing` |
+| 🔴 HIGH | **Train for 20+ epochs with a cosine learning-rate schedule** | A very short run (a few epochs) leaves the model underfit; clean failures shrink with more training. Train for 20+ epochs with a cosine learning-rate schedule. | none (96.2% of failures) | Large gain in clean accuracy when the run was short. | `none-train-longer-cosine` |
+| 🔴 HIGH | **Use a wider CNN (64-128-256 channels) with BatchNorm2d after each conv** | Three narrow conv layers without BatchNorm train slowly and have limited capacity for 10 classes. Use a wider CNN (64-128-256 channels) with BatchNorm2d after each conv. | none (96.2% of failures) | Faster convergence and higher clean accuracy. | `none-bn-wider-cnn` |
+| 🔴 HIGH | **Rank failures by the model's confidence in its wrong class and review the top ones by eye** | Some of these images are ambiguous or carry a wrong label, which no model change can fix. Rank failures by the model's confidence in its wrong class and review the top ones by eye. | none (96.2% of failures) | Identifies label noise and genuine ambiguity; tells you whether the ceiling is the data. | `none-label-audit` |
 | 🟢 LOW | **Randomly blur a fraction of TRAIN images only; keep the validation transform clean** | Training set has only sharp CIFAR-10 images, so edge/texture filters are never exposed to blur. Randomly blur a fraction of TRAIN images only; keep the validation transform clean. | blur (2.1% of failures) | Higher accuracy on blurred inputs; small or no change on clean accuracy. | `blur-gaussian-aug-torchvision` |
+| 🟢 LOW | **Use a OneOf of several blur transforms** | A single blur type does not cover the blur varieties in the data. Use a OneOf of several blur transforms. | blur (2.1% of failures) | Broader blur robustness than a single Gaussian blur. | `blur-albumentations-multi` |
 | 🟢 LOW | **ImageCompression with a quality range** | Quality level varies; one fixed setting under-covers it. ImageCompression with a quality range. | jpeg (1.3% of failures) | Robustness across compression strengths. | `jpeg-albumentations-quality` |
-| 🟢 LOW | **Add random Gaussian noise to a fraction of training tensors before Normalize** | Model relies on high-frequency pixel patterns that noise destroys; never trained on noisy inputs. Add random Gaussian noise to a fraction of training tensors before Normalize. | noise (0.4% of failures) | Higher accuracy on noisy inputs; watch clean accuracy for a small drop. | `noise-gaussian-aug` |
-| 🟢 LOW | **Randomly downscale then upscale training images with nearest-neighbour resampling** | Detail is lost to downscale-then-upscale; the model has not seen blocky edges. Randomly downscale then upscale training images with nearest-neighbour resampling. | pixelate (0.0% of failures) | Higher accuracy on pixelated inputs. | `pixelate-downscale-aug` |
+| 🟢 LOW | **Re-encode a fraction of training images as JPEG at a random quality before ToTensor** | Model never saw compression artifacts; 8x8 block edges shift its low-level features. Re-encode a fraction of training images as JPEG at a random quality before ToTensor. | jpeg (1.3% of failures) | Higher accuracy on compressed inputs. | `jpeg-pil-roundtrip-aug` |
 
 ---
 
@@ -759,6 +701,34 @@
 > Evidence levels: **literature** = source opened and checked, **standard** = common technique, effect not measured here, **hypothesis** = our own reasoning, needs a retrain to confirm.
 
 ### none (4913 failures)
+
+**`none-train-longer-cosine`** · evidence: standard  
+*Cause:* A very short run (a few epochs) leaves the model underfit; clean failures shrink with more training.  
+*Fix:* Train for 20+ epochs with a cosine learning-rate schedule.  
+*Expected:* Large gain in clean accuracy when the run was short.  
+*Source:* standard training practice; effect unmeasured here
+
+```python
+import torch
+epochs = 20
+optimizer = torch.optim.SGD(model.parameters(), lr=0.05, momentum=0.9, weight_decay=5e-4)
+scheduler = torch.optim.lr_scheduler.CosineAnnealingLR(optimizer, T_max=epochs)
+# call scheduler.step() once per epoch after the training loop
+```
+
+**`none-bn-wider-cnn`** · evidence: standard  
+*Cause:* Three narrow conv layers without BatchNorm train slowly and have limited capacity for 10 classes.  
+*Fix:* Use a wider CNN (64-128-256 channels) with BatchNorm2d after each conv.  
+*Expected:* Faster convergence and higher clean accuracy.  
+*Source:* standard CNN practice (BatchNorm, wider layers); effect unmeasured here
+
+```python
+import torch.nn as nn
+def block(i, o):
+    return nn.Sequential(nn.Conv2d(i, o, 3, padding=1), nn.BatchNorm2d(o), nn.ReLU(), nn.MaxPool2d(2))
+model = nn.Sequential(block(3, 64), block(64, 128), block(128, 256), nn.Flatten(),
+                      nn.Linear(256 * 4 * 4, 256), nn.ReLU(), nn.Dropout(0.5), nn.Linear(256, 10))
+```
 
 **`none-label-audit`** · evidence: standard  
 *Cause:* Some of these images are ambiguous or carry a wrong label, which no model change can fix.  
@@ -779,31 +749,6 @@ def suspect_labels(model, loader, device, top=50):
             if pred[j] != y[j]:
                 rows.append((conf[j].item(), idx * loader.batch_size + j, y[j].item(), pred[j].item()))
     return sorted(rows, reverse=True)[:top]   # (confidence, dataset index, true, predicted)
-```
-
-**`none-train-longer-cosine`** · evidence: standard  
-*Cause:* A very short run (a few epochs) leaves the model underfit; clean failures shrink with more training.  
-*Fix:* Train for 20+ epochs with a cosine learning-rate schedule.  
-*Expected:* Large gain in clean accuracy when the run was short.  
-*Source:* standard training practice; effect unmeasured here
-
-```python
-import torch
-epochs = 20
-optimizer = torch.optim.SGD(model.parameters(), lr=0.05, momentum=0.9, weight_decay=5e-4)
-scheduler = torch.optim.lr_scheduler.CosineAnnealingLR(optimizer, T_max=epochs)
-# call scheduler.step() once per epoch after the training loop
-```
-
-**`none-label-smoothing`** · evidence: standard  
-*Cause:* Hard one-hot targets push the model to be overconfident on classes it cannot tell apart.  
-*Fix:* Use label smoothing in the loss.  
-*Expected:* Better calibration; small accuracy change.  
-*Source:* torch.nn.CrossEntropyLoss label_smoothing argument (PyTorch docs); effect unmeasured here
-
-```python
-import torch.nn as nn
-criterion = nn.CrossEntropyLoss(label_smoothing=0.1)
 ```
 
 ### blur (108 failures)
@@ -964,5 +909,5 @@ class BlurPool2d(nn.Module):
 
 ---
 
-*Report generated by `visiondev diagnose` · 2026-11-29 13:34*  
+*Report generated by `visiondev diagnose` · 2026-11-29 15:19*  
 *Analysis: agent graph with statistical verification, structured output, data-driven recommendations*

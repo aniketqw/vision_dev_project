@@ -62,13 +62,7 @@ def query_confusion_count(
 def get_epoch_trend(dist_type: str, mc_stats: Dict) -> Dict:
     """
     Return how failures for dist_type are distributed across epochs.
-    Tells the agent whether failures are concentrated early (undertrained)
-    or persist late (structural model weakness).
-
-    Interpretation logic:
-      - If >70% of failures in epoch 0 → model never learned to handle this distortion
-      - If failures spread evenly → persistent failure across training
-      - If failures INCREASE in later epochs → catastrophic forgetting signal
+    Shows in which epoch each failing image first failed.
     """
     by_dist = mc_stats.get("by_distortion", {})
     info    = by_dist.get(dist_type, {})
@@ -82,34 +76,18 @@ def get_epoch_trend(dist_type: str, mc_stats: Dict) -> Dict:
         for k, v in epoch_dist.items()
     }
 
-    # Auto-interpret the trend
+    # The distribution is the epoch in which each image FIRST failed, so epoch 0 is always the largest bin.
+    # It says how many failing images the model got right at some later epoch and then lost (late first failures),
+    # not whether the model is undertrained.
     if epoch_dist:
         epochs_sorted = sorted(epoch_dist.keys())
         first_epoch_pct = epoch_dist.get(epochs_sorted[0], 0) / total_dt * 100
-        last_epoch_pct  = epoch_dist.get(epochs_sorted[-1], 0) / total_dt * 100
-
-        if dist_type == "none" and first_epoch_pct > 70:
-            interpretation = (
-                f"{first_epoch_pct:.0f}% of no-distortion failures are in epoch 0 — "
-                "the model is simply undertrained on these images; more training may help."
-            )
-        elif first_epoch_pct > 70:
-            interpretation = (
-                f"{first_epoch_pct:.0f}% of {dist_type} failures in epoch 0 — "
-                "model never learned to handle this distortion type. "
-                "Strong signal: add this distortion to training augmentation."
-            )
-        elif last_epoch_pct > first_epoch_pct:
-            interpretation = (
-                f"Failures INCREASED in later epochs ({first_epoch_pct:.0f}% → "
-                f"{last_epoch_pct:.0f}%) — possible catastrophic forgetting or "
-                "overfitting to clean images."
-            )
-        else:
-            interpretation = (
-                f"Failures declined across epochs ({first_epoch_pct:.0f}% → "
-                f"{last_epoch_pct:.0f}%) — model is learning but not converging fully."
-            )
+        late_pct = 100 - first_epoch_pct
+        interpretation = (
+            f"{first_epoch_pct:.0f}% of {dist_type} images already failed in the first epoch; "
+            f"{late_pct:.0f}% failed for the first time later (the model had them right earlier). "
+            "This is the epoch of FIRST failure, so it does not show how many failures remain at the end."
+        )
     else:
         interpretation = "No epoch distribution data available."
 
