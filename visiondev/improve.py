@@ -132,20 +132,46 @@ def _shape(m: nn.Module) -> str:
 
 # ── training and scoring (in this process) ───────────────────────────────────────────────────────
 
-def train_and_score(model: nn.Module, cifar_root: str, epochs: int, cosine: bool = False, label_smoothing: float = 0.0,
-                    augment=None, seed: int = 0, batch_size: int = 32, lr: float = 1e-3) -> Dict:
-    """Train on CIFAR-10 (Adam, optional cosine LR) and return test accuracy per epoch and per class."""
+def _loaders(cifar_root: str, augment=None, batch_size: int = 32, subset: int = None, persistent: bool = True):
     from torch.utils.data import DataLoader
     from torchvision import datasets, transforms
-
-    torch.manual_seed(seed)
-    dev = "cuda" if torch.cuda.is_available() else "mps" if torch.backends.mps.is_available() else "cpu"
     norm = [transforms.ToTensor(), transforms.Normalize((0.5,) * 3, (0.5,) * 3)]
     aug = [transforms.RandomCrop(32, padding=4), transforms.RandomHorizontalFlip()] if augment == "cropflip" else []
     train = datasets.CIFAR10(cifar_root, train=True, transform=transforms.Compose(aug + norm), download=True)
     test = datasets.CIFAR10(cifar_root, train=False, transform=transforms.Compose(norm), download=True)
-    tl = DataLoader(train, batch_size=batch_size, shuffle=True, num_workers=4, persistent_workers=True)
-    vl = DataLoader(test, batch_size=256, num_workers=2)
+    if subset:                                   # keep it a CIFAR10 object so .classes still works
+        train.data, train.targets = train.data[:subset], train.targets[:subset]
+    return (DataLoader(train, batch_size=batch_size, shuffle=True, num_workers=4, persistent_workers=persistent),
+            DataLoader(test, batch_size=256, num_workers=2))
+
+
+def evaluate(model: nn.Module, cifar_root: str) -> Dict:
+    """Test accuracy, per-class accuracy and the 10x10 confusion matrix (rows = true class) of a trained model."""
+    dev = next(model.parameters()).device
+    _, vl = _loaders(cifar_root)
+    return _eval(model, vl, dev)
+
+
+def _eval(model, vl, dev) -> Dict:
+    was_training = model.training
+    model.eval()
+    conf = torch.zeros(10, 10, dtype=torch.long)
+    with torch.no_grad():
+        for x, y in vl:
+            pred = model(x.to(dev)).argmax(1).cpu()
+            conf += torch.bincount(y * 10 + pred, minlength=100).view(10, 10)
+    model.train(was_training)
+    total = conf.sum(1).float()
+    return {"accuracy": float(conf.diag().sum() / conf.sum()), "per_class": (conf.diag() / total).tolist(),
+            "confusion": conf.tolist()}
+
+
+def train_and_score(model: nn.Module, cifar_root: str, epochs: int, cosine: bool = False, label_smoothing: float = 0.0,
+                    augment=None, seed: int = 0, batch_size: int = 32, lr: float = 1e-3, subset: int = None) -> Dict:
+    """Train on CIFAR-10 (Adam, optional cosine LR) and return test accuracy per epoch, per class and the confusion matrix."""
+    torch.manual_seed(seed)
+    dev = "cuda" if torch.cuda.is_available() else "mps" if torch.backends.mps.is_available() else "cpu"
+    tl, vl = _loaders(cifar_root, augment, batch_size, subset)
     model = model.to(dev)
     opt = torch.optim.Adam(model.parameters(), lr=lr)
     sched = torch.optim.lr_scheduler.CosineAnnealingLR(opt, T_max=epochs) if cosine else None
@@ -159,18 +185,11 @@ def train_and_score(model: nn.Module, cifar_root: str, epochs: int, cosine: bool
             opt.step()
         if sched:
             sched.step()
-        model.eval()
-        right, total = torch.zeros(10), torch.zeros(10)
-        with torch.no_grad():
-            for x, y in vl:
-                pred = model(x.to(dev)).argmax(1).cpu()
-                for c in range(10):
-                    total[c] += (y == c).sum()
-                    right[c] += ((pred == y) & (y == c)).sum()
-        epoch_acc.append(float(right.sum() / total.sum()))
+        res = _eval(model, vl, dev)
+        epoch_acc.append(res["accuracy"])
         logger.info(f"  epoch {epoch}: test accuracy {epoch_acc[-1]:.4f}")
-    return {"accuracy": epoch_acc[-1], "epoch_accuracy": epoch_acc, "per_class": (right / total).tolist(),
-            "params": sum(p.numel() for p in model.parameters())}
+    return {"accuracy": epoch_acc[-1], "epoch_accuracy": epoch_acc, "per_class": res["per_class"],
+            "confusion": res["confusion"], "params": sum(p.numel() for p in model.parameters())}
 
 
 # ── the improve command ───────────────────────────────────────────────────────────────────────────
@@ -200,7 +219,12 @@ def _collect(run_dir: Path) -> List[Dict]:
     return cards
 
 
-def improve(run_dir: Path, model_factory: Callable[[], nn.Module], cifar_root: str, seed: int = 0) -> Path:
+def improve(run_dir: Path, model_factory: Callable[[], nn.Module], cifar_root: str, seed: int = 0,
+            baseline_result: Dict = None, ablation: bool = True, quick: bool = False) -> Path:
+    """Apply the retrieved cards and compare. `baseline_result` (from an earlier training of the original model,
+    with epoch_accuracy, per_class, confusion, params) saves retraining it. `ablation` also trains the ORIGINAL
+    architecture with the improved recipe, to separate the recipe's gain from the architecture's. `quick` trains
+    on 10,000 images for 2 / 6 epochs (a demo run, not a result)."""
     run_dir = Path(run_dir)
     cards = _collect(run_dir)
     if not cards:
@@ -212,38 +236,54 @@ def improve(run_dir: Path, model_factory: Callable[[], nn.Module], cifar_root: s
             raise SystemExit(f"Card {c['id']} has unknown change(s) {sorted(unknown)}: recommendations.json is from an "
                              "older version. Re-run `visiondev diagnose <run_dir> --rag`.")
         cfg.update(c["apply"])
+    base_epochs = BASE["epochs"]
+    subset = None
+    if quick:
+        base_epochs, cfg["epochs"], subset = 2, min(cfg["epochs"], 6), 10000
     logger.info("Applying cards: " + ", ".join(c["id"] for c in cards))
 
+    torch.manual_seed(seed)
     baseline = model_factory()
     improved, notes = improve_architecture(baseline, width=cfg["width"], batchnorm=cfg["batchnorm"])
     for n in notes:
         logger.info("  " + n)
     arch_before, arch_after = describe(baseline), describe(improved)
+    recipe = dict(epochs=cfg["epochs"], cosine=cfg["cosine"], label_smoothing=cfg["label_smoothing"],
+                  augment=cfg["augment"], seed=seed, subset=subset)
 
-    logger.info("Training the original model …")
-    res_b = train_and_score(copy.deepcopy(baseline), cifar_root, BASE["epochs"], seed=seed)
+    if baseline_result is None:
+        logger.info("Training the original model …")
+        res_b = train_and_score(copy.deepcopy(baseline), cifar_root, base_epochs, seed=seed, subset=subset)
+    else:
+        logger.info("Using the baseline from the training step (not retrained).")
+        res_b = baseline_result
+    res_r = None
+    if ablation:
+        logger.info("Training the ORIGINAL architecture with the improved recipe …")
+        res_r = train_and_score(copy.deepcopy(baseline), cifar_root, **recipe)
     logger.info("Training the improved model …")
-    res_i = train_and_score(improved, cifar_root, cfg["epochs"], cfg["cosine"], cfg["label_smoothing"],
-                            cfg["augment"], seed=seed)
+    res_i = train_and_score(improved, cifar_root, **recipe)
 
     (run_dir / "architecture_baseline.txt").write_text(arch_before + "\n", encoding="utf-8")
     (run_dir / "architecture_improved.txt").write_text(arch_after + "\n", encoding="utf-8")
     torch.save(improved.cpu().state_dict(), run_dir / "improved_model.pt")
-    (run_dir / "improvement.json").write_text(json.dumps({"config": cfg, "notes": notes, "baseline": res_b,
-                                                          "improved": res_i, "seed": seed}, indent=1), encoding="utf-8")
+    (run_dir / "improvement.json").write_text(json.dumps(
+        {"config": cfg, "notes": notes, "baseline": res_b, "recipe_only": res_r, "improved": res_i, "seed": seed,
+         "quick": quick, "baseline_epochs": len(res_b["epoch_accuracy"])}, indent=1), encoding="utf-8")
     out = run_dir / "improvement.md"
-    out.write_text(_render(model_factory.__name__, cards, cfg, notes, arch_before, arch_after, res_b, res_i, seed),
-                   encoding="utf-8")
+    out.write_text(_render(model_factory.__name__, cards, cfg, notes, arch_before, arch_after, res_b, res_i, seed,
+                           res_r, quick), encoding="utf-8")
     logger.info(f"Improvement report written to {out}")
     return out
 
 
-def _render(name, cards, cfg, notes, arch_b, arch_a, b, i, seed) -> str:
+def _render(name, cards, cfg, notes, arch_b, arch_a, b, i, seed, r=None, quick=False) -> str:
     from .config import CIFAR10_CLASSES
     diff = "".join(difflib.unified_diff((arch_b + "\n").splitlines(True), (arch_a + "\n").splitlines(True), "original", "improved", n=1))
     L = [f"# VisionDev Improvement Run: {name}", "",
          "The fix cards retrieved by `visiondev diagnose --rag` were turned into a model and training change, then scored "
-         f"on the CIFAR-10 test set (same seed {seed}, Adam, batch size 32 for both runs).", "",
+         f"on the CIFAR-10 test set (same seed {seed}, Adam, batch size 32 for both runs)."
+         + (" QUICK RUN: 10,000 training images, shortened schedules; a demo, not a result." if quick else ""), "",
          "## Applied cards", ""]
     L += [f"- `{c['id']}` ({c['evidence_level']}): {c['fix']} → `{json.dumps(c['apply'])}`" for c in cards]
     L += ["", "## What changed in the architecture", ""] + [f"- {n}" for n in notes]
@@ -252,11 +292,17 @@ def _render(name, cards, cfg, notes, arch_b, arch_a, b, i, seed) -> str:
           "```python", "from visiondev.improve import improve_architecture",
           f"better, notes = improve_architecture(YourModel(), width={cfg['width']}, batchnorm={cfg['batchnorm']})",
           "```", "", "## Result", "", "| | original | improved |", "|---|---|---|",
-          f"| epochs | {BASE['epochs']} | {cfg['epochs']} |", f"| cosine learning rate | no | {'yes' if cfg['cosine'] else 'no'} |",
+          f"| epochs | {len(b['epoch_accuracy'])} | {cfg['epochs']} |", f"| cosine learning rate | no | {'yes' if cfg['cosine'] else 'no'} |",
           f"| parameters | {b['params']:,} | {i['params']:,} |",
           f"| **test accuracy** | **{b['accuracy']:.2%}** | **{i['accuracy']:.2%}** |",
-          f"| change | | **{(i['accuracy'] - b['accuracy']) * 100:+.1f} points** |", "",
-          "| epoch | original | improved |", "|---|---|---|"]
+          f"| change | | **{(i['accuracy'] - b['accuracy']) * 100:+.1f} points** |", ""]
+    if r:
+        L += ["How much is the recipe and how much the architecture (the original architecture trained with the same "
+              "recipe as the improved one):", "", "| | test accuracy |", "|---|---|",
+              f"| original architecture, original recipe | {b['accuracy']:.2%} |",
+              f"| original architecture, improved recipe | {r['accuracy']:.2%} ({(r['accuracy'] - b['accuracy']) * 100:+.1f}, from the recipe) |",
+              f"| improved architecture, improved recipe | {i['accuracy']:.2%} ({(i['accuracy'] - r['accuracy']) * 100:+.1f} more, from the architecture) |", ""]
+    L += ["| epoch | original | improved |", "|---|---|---|"]
     for e in range(max(len(b["epoch_accuracy"]), len(i["epoch_accuracy"]))):
         bv = f"{b['epoch_accuracy'][e]:.2%}" if e < len(b["epoch_accuracy"]) else ""
         iv = f"{i['epoch_accuracy'][e]:.2%}" if e < len(i["epoch_accuracy"]) else ""

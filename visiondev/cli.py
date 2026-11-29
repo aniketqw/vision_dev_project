@@ -34,10 +34,13 @@ def main(argv=None):
     o.add_argument("--run-dir", default=None)
     o.add_argument("--port", type=int, default=DEFAULT_PORT, help="VLM endpoint; statistics-only if nothing answers")
     o.add_argument("--no-open", action="store_true")
+    o.add_argument("--quick", action="store_true", help="10,000 images, short schedules, about 5 minutes (a demo, not a result)")
+    o.add_argument("--no-ablation", action="store_true", help="skip the 'your architecture + improved recipe' run")
     a = ap.parse_args(argv)
     if a.cmd == "demo":
         from .demo import run_demo
-        run_demo(a.spec, a.cifar_root, a.epochs, a.run_dir, a.port, open_browser=not a.no_open)
+        run_demo(a.spec, a.cifar_root, a.epochs, a.run_dir, a.port, open_browser=not a.no_open,
+                 quick=a.quick, ablation=not a.no_ablation)
         return
     if a.cmd == "improve":
         from .improve import improve

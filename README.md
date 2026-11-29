@@ -79,11 +79,17 @@ visiondev demo --model path/to/my_cnn.py:MyCNN --cifar-root ./data     # nn.Modu
 
 One command, four printed steps: (1) trains your CNN on CIFAR-10 with the callback, (2) diagnoses the failures
 (groups, t-SNE, VLM if an endpoint answers on `--port`, otherwise statistics only; fix cards retrieved either way),
-(3) applies the cards to your architecture and trains original and improved side by side, (4) writes
-`<run_dir>/demo.html` and opens it: failure tags, t-SNE, the report, retrieved fixes, the two architectures, the
-accuracy curve and per-class table. Try it on a bundled model: `--model examples/cifar10_vgg_style.py:VGGStyleCNN`.
-A saved run (VGG-style CNN, no VLM, 55.9% to 85.5%) is in [`results/demo/`](results/demo/demo.html). It takes about
-25 minutes on an Apple-silicon laptop.
+(3) applies the cards to your architecture and trains it, (4) writes `<run_dir>/demo.html` (rewritten after every step,
+so you can refresh it while the run goes) and opens it: failure tags, t-SNE, the images picked per group with true and
+predicted labels, top confusions, the report, retrieved fixes, both architectures, accuracy curves and a per-class
+table.
+
+The gain is split in three so it is not oversold: your model as it is, **your architecture with the improved training
+recipe**, and the improved architecture with that recipe. The page says how many points come from the recipe and how
+many from the architecture, and shows whether the top confusions shrank. `--no-ablation` skips the middle run.
+`--quick` uses 10,000 training images and short schedules (a demo, not a result; about 5 minutes on a free machine,
+much longer if the CPU is busy). A saved quick run on the VGG-style CNN (32.0% to 66.9%, of which 7.2 points are the
+recipe and 27.7 the architecture) is in [`results/demo/`](results/demo/demo.html).
 
 ## Install
 

@@ -1,9 +1,9 @@
 # VisionDev Diagnostic Report
-**Generated:** 2026-11-29 23:44  
+**Generated:** 2026-11-30 04:07  
 **Method:** distortion tagging, ResNet18 + t-SNE image selection, vision-language analysis (observe, hypothesise, verify, conclude)  
-**Training log:** `training_log_20261129_234421.json`  
-**Misclassified log:** `misclassified_20261129_234421.json`  
-**Model:** CIFAR-10 · 32×32 px · 3 epochs
+**Training log:** `training_log_20261130_040532.json`  
+**Misclassified log:** `misclassified_20261130_040532.json`  
+**Model:** CIFAR-10 · 32×32 px · 2 epochs
 
 ---
 
@@ -11,20 +11,19 @@
 
 | Metric | Value |
 |--------|-------|
-| Best Accuracy | **59.74%** |
-| Best Epoch | 2 |
-| Final Train Loss | 1.2263 |
-| Final Val Loss | 1.1143 |
-| Unique images misclassified | **6892** |
-| Misclassifications summed over epochs | 14264 (an image that fails in several epochs counts each time) |
+| Best Accuracy | **32.03%** |
+| Best Epoch | 1 |
+| Final Train Loss | 1.9435 |
+| Final Val Loss | 1.7520 |
+| Unique images misclassified | **8733** |
+| Misclassifications summed over epochs | 14378 (an image that fails in several epochs counts each time) |
 
 **Epoch progression:**
 
 | Epoch | Accuracy | Overall Acc | F1 | Misclassified |
 |-------|----------|-------------|-----|---------------|
-| 0 | 0.4219 | 0.4219 | 0.3848 | 5781 |
-| 1 | 0.5543 | 0.5543 | 0.5515 | 4457 |
-| 2 | 0.5974 | 0.5974 | 0.5938 | 4026 |
+| 0 | 0.2419 | 0.2419 | 0.1821 | 7581 |
+| 1 | 0.3203 | 0.3203 | 0.2822 | 6797 |
 
 ---
 
@@ -32,11 +31,11 @@
 
 | Distortion | Failures | % of Total | Avg Distortion Confidence |
 |------------|---------|------------|--------------------------|
-| **blur** | 139 | 2.0% | 0.4892 |
-| **jpeg** | 98 | 1.4% | 0.4271 |
-| **pixelate** | 5 | 0.1% | 0.3305 |
-| **noise** | 25 | 0.4% | 0.5380 |
-| **none** | 6625 | 96.1% | 0.0000 |
+| **blur** | 178 | 2.0% | 0.4945 |
+| **jpeg** | 113 | 1.3% | 0.4448 |
+| **pixelate** | 7 | 0.1% | 0.3875 |
+| **noise** | 36 | 0.4% | 0.5298 |
+| **none** | 8399 | 96.2% | 0.0000 |
 
 ---
 
@@ -44,21 +43,21 @@
 
 | True Class | Predicted Class | Count |
 |-----------|----------------|-------|
-| truck | automobile | 642 |
-| cat | dog | 376 |
-| airplane | ship | 375 |
-| bird | deer | 253 |
-| deer | frog | 240 |
-| ship | automobile | 221 |
-| deer | horse | 209 |
-| horse | dog | 203 |
-| ship | airplane | 203 |
-| automobile | truck | 203 |
-| dog | horse | 181 |
-| frog | deer | 179 |
-| cat | frog | 179 |
-| bird | dog | 173 |
-| deer | bird | 170 |
+| deer | bird | 554 |
+| frog | bird | 527 |
+| airplane | ship | 490 |
+| cat | horse | 364 |
+| automobile | truck | 364 |
+| dog | bird | 350 |
+| dog | horse | 339 |
+| automobile | ship | 319 |
+| airplane | truck | 302 |
+| cat | bird | 301 |
+| ship | truck | 272 |
+| bird | deer | 272 |
+| bird | horse | 258 |
+| ship | airplane | 235 |
+| truck | ship | 222 |
 
 ---
 
@@ -70,101 +69,102 @@
 > If verify finds the hypothesis inconsistent with data, the graph loops
 > back to hypothesise with the tool results as corrective context.
 
-### 4.1  Blur — 139 failures (2.0%)
+### 4.1  Blur — 178 failures (2.0%)
 
-**Most misclassified true classes:** bird (40), airplane (23), cat (19), truck (14), ship (11)  
-**Most common wrong predictions:** deer (24), dog (22), automobile (18), airplane (17), ship (16)  
-**Avg distortion confidence:** 0.4892  
-**Epoch an image first failed:** ep0:123 · ep1:15 · ep2:1
-
-**Images analysed (after semantic deduplication):**
-
-| # | File | Role | True | Predicted | Dist. Conf. |
-|---|------|------|------|-----------|-------------|
-| 1 | `41500e181efd6ccc417831a6e12c81cbb3c05b37.png` | ⭕ typical · d=0.962 | horse | dog | `0.2573` |
-| 2 | `632202fb41d4149e304f5e76c74779b9dc998f93.png` | ⭕ typical · d=2.043 | horse | dog | `0.3354` |
-| 3 | `12bbc97a067d8177e1bc8c83f66d0daeebd4309a.png` | ⭕ typical · d=4.920 | horse | dog | `0.6185` |
-| 4 | `5bb07b5ee2ee0f0b00f95272d0935814ee075d40.png` | ⚠️ outlier · d=30.587 | truck | automobile | `0.5689` |
-| 5 | `9542fb1328d95af8c54574dccaada469a0f6d32e.png` | ⚠️ outlier · d=29.190 | airplane | dog | `0.4619` |
-| 6 | `c0a3bf318218ca54e7ab43d24481913611fea2c4.png` | ⚠️ outlier · d=28.865 | automobile | truck | `0.3237` |
-
-_No Turn 2 output (--no-vlm mode or call failed)._
-
-### 4.2  Jpeg — 98 failures (1.4%)
-
-**Most misclassified true classes:** truck (18), cat (16), automobile (14), ship (12), bird (9)  
-**Most common wrong predictions:** automobile (29), ship (14), dog (13), airplane (11), horse (11)  
-**Avg distortion confidence:** 0.4271  
-**Epoch an image first failed:** ep0:81 · ep1:7 · ep2:10
+**Most misclassified true classes:** bird (47), dog (33), airplane (25), ship (22), cat (14)  
+**Most common wrong predictions:** horse (35), bird (32), ship (28), dog (24), truck (21)  
+**Avg distortion confidence:** 0.4945  
+**Epoch an image first failed:** ep0:140 · ep1:38
 
 **Images analysed (after semantic deduplication):**
 
 | # | File | Role | True | Predicted | Dist. Conf. |
 |---|------|------|------|-----------|-------------|
-| 1 | `2cc30d2e40dce78d5c822b0208802ae1b51c82c8.png` | ⭕ typical · d=2.199 | airplane | dog | `0.3793` |
-| 2 | `ed10f5de380909f5652f2140cfae284111c98b99.png` | ⭕ typical · d=4.595 | horse | truck | `0.7852` |
-| 3 | `e4f2e442b9242a10996dfe183d3a631797559cb8.png` | ⭕ typical · d=5.022 | bird | deer | `0.3261` |
-| 4 | `2914bc047b4e03059e4a71281e33284ee6f71b26.png` | ⚠️ outlier · d=32.840 | bird | automobile | `0.3947` |
-| 5 | `3cef664d172c8b0da0d41bd993d0cb3900220b58.png` | ⚠️ outlier · d=30.156 | deer | frog | `0.6041` |
-| 6 | `d6d06472b713d1c22e5086342480a0aa53247c34.png` | ⚠️ outlier · d=27.995 | dog | horse | `0.2601` |
+| 1 | `c94ac5be1a1e7d32bb892ed2cdd1be1c99514377.png` | ⭕ typical · d=1.927 | deer | bird | `0.8148` |
+| 2 | `e52a7f4ba1c9c998d84ad1eb4b7b642ee3933d1c.png` | ⭕ typical · d=2.855 | deer | horse | `0.2598` |
+| 3 | `9af6e29d31e4fb11e9eadcfa0c09a1372b1be820.png` | ⭕ typical · d=3.280 | bird | truck | `0.7009` |
+| 4 | `c2e80c57a0fb95a06552ae3387ab86a89ef19d34.png` | ⚠️ outlier · d=41.052 | automobile | horse | `0.3021` |
+| 5 | `ce241656e53e1ce09196a09d347d8518e486fdab.png` | ⚠️ outlier · d=40.042 | automobile | ship | `0.2543` |
+| 6 | `665e917ca70012cf151acf66d5980a17c7b61da9.png` | ⚠️ outlier · d=39.419 | automobile | ship | `0.2895` |
 
 _No Turn 2 output (--no-vlm mode or call failed)._
 
-### 4.3  Pixelate — 5 failures (0.1%)
+### 4.2  Jpeg — 113 failures (1.3%)
 
-**Most misclassified true classes:** ship (2), deer (1), airplane (1), truck (1)  
-**Most common wrong predictions:** airplane (2), automobile (1), ship (1), horse (1)  
-**Avg distortion confidence:** 0.3305  
-**Epoch an image first failed:** ep0:4 · ep2:1
+**Most misclassified true classes:** automobile (28), airplane (18), truck (17), cat (14), ship (11)  
+**Most common wrong predictions:** truck (30), ship (29), horse (20), automobile (9), dog (9)  
+**Avg distortion confidence:** 0.4448  
+**Epoch an image first failed:** ep0:98 · ep1:15
 
 **Images analysed (after semantic deduplication):**
 
 | # | File | Role | True | Predicted | Dist. Conf. |
 |---|------|------|------|-----------|-------------|
-| 1 | `704bd8427835e60e6287e0dc08ba1a7cb7e0b1e4.png` | ⭕ typical · d=9.536 | airplane | ship | `0.2834` |
-| 2 | `c0f17ca0209cfaf0735a11b0aaf88298999cde57.png` | ⭕ typical · d=9.543 | ship | airplane | `0.4648` |
-| 3 | `f897316cc702fe8d94956cfb5635abe77226aef7.png` | ⚠️ outlier · d=16.439 | truck | horse | `0.2782` |
-| 4 | `f70a69d8714e47c19ad3c05c21c14eaf8483b52a.png` | ⚠️ outlier · d=15.170 | deer | automobile | `0.2631` |
+| 1 | `7fdfa31c21facae6c6613f7e8f67e19ebed3aa31.png` | ⭕ typical · d=2.175 | ship | airplane | `0.5240` |
+| 2 | `d747da66c0639eb8090fe6d48b05ed4856f335d3.png` | ⭕ typical · d=3.105 | airplane | truck | `0.2683` |
+| 3 | `e4c008b01022c85042a7c23d7de87b7b356cabff.png` | ⭕ typical · d=4.053 | airplane | dog | `0.4238` |
+| 4 | `3fd42fe51f4cdba5e82dafb796dbe59a0fc4c0d9.png` | ⚠️ outlier · d=42.108 | dog | horse | `0.6850` |
+| 5 | `4d98f8654c6fe99caa7e21f531255e24eac54d15.png` | ⚠️ outlier · d=37.799 | dog | bird | `0.5282` |
+| 6 | `2914bc047b4e03059e4a71281e33284ee6f71b26.png` | ⚠️ outlier · d=36.686 | bird | truck | `0.3882` |
 
 _No Turn 2 output (--no-vlm mode or call failed)._
 
-### 4.4  Noise — 25 failures (0.4%)
+### 4.3  Pixelate — 7 failures (0.1%)
 
-**Most misclassified true classes:** bird (6), ship (4), deer (3), cat (3), frog (3)  
-**Most common wrong predictions:** automobile (5), frog (4), airplane (3), horse (3), deer (3)  
-**Avg distortion confidence:** 0.5380  
-**Epoch an image first failed:** ep0:21 · ep1:1 · ep2:3
+**Most misclassified true classes:** ship (4), horse (1), truck (1), airplane (1)  
+**Most common wrong predictions:** airplane (3), horse (2), bird (1), automobile (1)  
+**Avg distortion confidence:** 0.3875  
+**Epoch an image first failed:** ep0:4 · ep1:3
 
 **Images analysed (after semantic deduplication):**
 
 | # | File | Role | True | Predicted | Dist. Conf. |
 |---|------|------|------|-----------|-------------|
-| 1 | `72f2a3ad3b4d17cb9e641b2b7c85d6724fd55d5b.png` | ⭕ typical · d=5.484 | horse | frog | `0.3417` |
-| 2 | `e7486098891806b24fdb1022957a458ad3811070.png` | ⭕ typical · d=6.769 | ship | cat | `0.3862` |
-| 3 | `8b80ad3bbb6c97a3ac3e57a5b10fbe8dc5fad4fa.png` | ⭕ typical · d=7.311 | ship | automobile | `0.3522` |
-| 4 | `af14222c49363747f8923e5b391b4fc815b49e59.png` | ⚠️ outlier · d=29.779 | frog | horse | `0.4642` |
-| 5 | `712e927b237868f13d856cfc2a8e70fbc0d07076.png` | ⚠️ outlier · d=28.432 | airplane | ship | `0.4387` |
-| 6 | `8edbe5432c46445a6cd1048bf4866d2498eca527.png` | ⚠️ outlier · d=28.003 | truck | automobile | `0.5773` |
+| 1 | `3a577e5ca8fc12cf02058d21e21c571415528f66.png` | ⭕ typical · d=1.815 | ship | airplane | `0.3086` |
+| 2 | `e0db92e513f875ebd79c8f4122b9ea5e53c18da2.png` | ⭕ typical · d=7.524 | ship | airplane | `0.7396` |
+| 3 | `082635f969850e142979dfa60ec2d36b5d4e99db.png` | ⚠️ outlier · d=22.055 | horse | bird | `0.2869` |
+| 4 | `be4a18a95fe4e1123112d2ff8e7d6c760226e542.png` | ⚠️ outlier · d=16.275 | truck | horse | `0.3347` |
+| 5 | `c0f17ca0209cfaf0735a11b0aaf88298999cde57.png` | ⚠️ outlier · d=10.805 | ship | horse | `0.4548` |
 
 _No Turn 2 output (--no-vlm mode or call failed)._
 
-### 4.5  None — 6625 failures (96.1%)
+### 4.4  Noise — 36 failures (0.4%)
 
-**Most misclassified true classes:** cat (935), bird (860), deer (841), truck (782), airplane (702)  
-**Most common wrong predictions:** automobile (1230), dog (965), horse (758), frog (729), deer (662)  
+**Most misclassified true classes:** frog (6), bird (6), automobile (5), deer (4), cat (4)  
+**Most common wrong predictions:** horse (10), bird (9), dog (6), truck (5), ship (3)  
+**Avg distortion confidence:** 0.5298  
+**Epoch an image first failed:** ep0:33 · ep1:3
+
+**Images analysed (after semantic deduplication):**
+
+| # | File | Role | True | Predicted | Dist. Conf. |
+|---|------|------|------|-----------|-------------|
+| 1 | `ae965fede06261b355c47b7eec3fffb53a1b2390.png` | ⭕ typical · d=4.520 | deer | bird | `0.6325` |
+| 2 | `72f2a3ad3b4d17cb9e641b2b7c85d6724fd55d5b.png` | ⭕ typical · d=4.936 | horse | bird | `0.3420` |
+| 3 | `7d40ed04e1d8aefb039b9381f329a8874511e682.png` | ⭕ typical · d=6.074 | deer | horse | `0.2801` |
+| 4 | `ac91796e15eb3b2f092e32ddbfe028077b071564.png` | ⚠️ outlier · d=36.915 | automobile | horse | `0.4467` |
+| 5 | `7557a811a2d5f5e792c9f0466b64442ea10f16dd.png` | ⚠️ outlier · d=34.872 | automobile | ship | `0.3955` |
+| 6 | `30e71851ca96d829d75862efb09742241670337f.png` | ⚠️ outlier · d=31.927 | dog | horse | `0.5300` |
+
+_No Turn 2 output (--no-vlm mode or call failed)._
+
+### 4.5  None — 8399 failures (96.2%)
+
+**Most misclassified true classes:** frog (983), deer (979), cat (961), airplane (954), bird (941)  
+**Most common wrong predictions:** bird (1919), horse (1840), truck (1310), ship (1101), dog (916)  
 **Avg distortion confidence:** 0.0000  
-**Epoch an image first failed:** ep0:5552 · ep1:775 · ep2:298
+**Epoch an image first failed:** ep0:7306 · ep1:1093
 
 **Images analysed (after semantic deduplication):**
 
 | # | File | Role | True | Predicted | Dist. Conf. |
 |---|------|------|------|-----------|-------------|
-| 1 | `016497d339cef002bbd72e5af00d653b8a9559a9.png` | ⭕ typical · d=0.594 | horse | deer | `0.0000` |
-| 2 | `052d470522f7efc012dca2900fd5344f9620bc3d.png` | ⭕ typical · d=1.848 | dog | bird | `0.0000` |
-| 3 | `02d308bd6e157a63d1340695d42e147c82cbe760.png` | ⭕ typical · d=1.959 | horse | bird | `0.0000` |
-| 4 | `08b850e7f5483364d4895635852be7073e7489f1.png` | ⚠️ outlier · d=29.455 | truck | automobile | `0.0000` |
-| 5 | `079c57e7991901d102503428ad0acc495027c126.png` | ⚠️ outlier · d=28.892 | ship | automobile | `0.0000` |
-| 6 | `010036e562a53a6adcea7e630cd3db3cf693e0dc.png` | ⚠️ outlier · d=28.633 | automobile | ship | `0.0000` |
+| 1 | `04290668a3869d9534521a15dd1ba28775d3b68b.png` | ⭕ typical · d=0.524 | bird | horse | `0.0000` |
+| 2 | `0560b6f20ec9e3bae1b3a837c439ff1e7460b2f2.png` | ⭕ typical · d=2.378 | deer | horse | `0.0000` |
+| 3 | `059c90fd741a208431271f74f95c487e4830079e.png` | ⭕ typical · d=3.505 | bird | ship | `0.0000` |
+| 4 | `087528df48e66004e08887313f8a82322064eeee.png` | ⚠️ outlier · d=37.207 | automobile | horse | `0.0000` |
+| 5 | `07631e887d11bec2bb1e8398500e52d9faa47c70.png` | ⚠️ outlier · d=37.074 | automobile | horse | `0.0000` |
+| 6 | `0822bcac68d77cbb74ea36643133cbdd5c25524e.png` | ⚠️ outlier · d=36.945 | automobile | horse | `0.0000` |
 
 _No Turn 2 output (--no-vlm mode or call failed)._
 
@@ -189,13 +189,13 @@ _No Turn 2 output (--no-vlm mode or call failed)._
 
 | Priority | Recommendation | Description | Addresses | Est. Impact | Card |
 |----------|---------------|-------------|-----------|-------------|------|
-| 🔴 HIGH | **Train for 20+ epochs with a cosine learning-rate schedule** | A very short run (a few epochs) leaves the model underfit; clean failures shrink with more training. Train for 20+ epochs with a cosine learning-rate schedule. | none (96.1% of failures) | Large gain in clean accuracy when the run was short. | `none-train-longer-cosine` |
-| 🔴 HIGH | **Use a wider CNN (64-128-256 channels) with BatchNorm2d after each conv** | Three narrow conv layers without BatchNorm train slowly and have limited capacity for 10 classes. Use a wider CNN (64-128-256 channels) with BatchNorm2d after each conv. | none (96.1% of failures) | Faster convergence and higher clean accuracy. | `none-bn-wider-cnn` |
-| 🔴 HIGH | **Rank failures by the model's confidence in its wrong class and review the top ones by eye** | Some of these images are ambiguous or carry a wrong label, which no model change can fix. Rank failures by the model's confidence in its wrong class and review the top ones by eye. | none (96.1% of failures) | Identifies label noise and genuine ambiguity; tells you whether the ceiling is the data. | `none-label-audit` |
+| 🔴 HIGH | **Train for 20+ epochs with a cosine learning-rate schedule** | A very short run (a few epochs) leaves the model underfit; clean failures shrink with more training. Train for 20+ epochs with a cosine learning-rate schedule. | none (96.2% of failures) | Large gain in clean accuracy when the run was short. | `none-train-longer-cosine` |
+| 🔴 HIGH | **Use a wider CNN (64-128-256 channels) with BatchNorm2d after each conv** | Three narrow conv layers without BatchNorm train slowly and have limited capacity for 10 classes. Use a wider CNN (64-128-256 channels) with BatchNorm2d after each conv. | none (96.2% of failures) | Faster convergence and higher clean accuracy. | `none-bn-wider-cnn` |
+| 🔴 HIGH | **Add random crop with padding and horizontal flip to the TRAIN transform only** | The training pipeline has no geometric augmentation, so the CNN memorises pose and position of the training images. Add random crop with padding and horizontal flip to the TRAIN transform only. | none (96.2% of failures) | Higher clean accuracy, mainly on pose/position variation. | `none-crop-flip-aug` |
 | 🟢 LOW | **Randomly blur a fraction of TRAIN images only; keep the validation transform clean** | Training set has only sharp CIFAR-10 images, so edge/texture filters are never exposed to blur. Randomly blur a fraction of TRAIN images only; keep the validation transform clean. | blur (2.0% of failures) | Higher accuracy on blurred inputs; small or no change on clean accuracy. | `blur-gaussian-aug-torchvision` |
 | 🟢 LOW | **Use a OneOf of several blur transforms** | A single blur type does not cover the blur varieties in the data. Use a OneOf of several blur transforms. | blur (2.0% of failures) | Broader blur robustness than a single Gaussian blur. | `blur-albumentations-multi` |
-| 🟢 LOW | **ImageCompression with a quality range** | Quality level varies; one fixed setting under-covers it. ImageCompression with a quality range. | jpeg (1.4% of failures) | Robustness across compression strengths. | `jpeg-albumentations-quality` |
-| 🟢 LOW | **Re-encode a fraction of training images as JPEG at a random quality before ToTensor** | Model never saw compression artifacts; 8x8 block edges shift its low-level features. Re-encode a fraction of training images as JPEG at a random quality before ToTensor. | jpeg (1.4% of failures) | Higher accuracy on compressed inputs. | `jpeg-pil-roundtrip-aug` |
+| 🟢 LOW | **ImageCompression with a quality range** | Quality level varies; one fixed setting under-covers it. ImageCompression with a quality range. | jpeg (1.3% of failures) | Robustness across compression strengths. | `jpeg-albumentations-quality` |
+| 🟢 LOW | **Re-encode a fraction of training images as JPEG at a random quality before ToTensor** | Model never saw compression artifacts; 8x8 block edges shift its low-level features. Re-encode a fraction of training images as JPEG at a random quality before ToTensor. | jpeg (1.3% of failures) | Higher accuracy on compressed inputs. | `jpeg-pil-roundtrip-aug` |
 
 ---
 
@@ -203,7 +203,7 @@ _No Turn 2 output (--no-vlm mode or call failed)._
 
 > Evidence levels: **literature** = source opened and checked, **standard** = common technique, effect not measured here, **hypothesis** = our own reasoning, needs a retrain to confirm.
 
-### none (6625 failures)
+### none (8399 failures)
 
 **`none-train-longer-cosine`** · evidence: standard  
 *Cause:* A very short run (a few epochs) leaves the model underfit; clean failures shrink with more training.  
@@ -233,28 +233,24 @@ model = nn.Sequential(block(3, 64), block(64, 128), block(128, 256), nn.Flatten(
                       nn.Linear(256 * 4 * 4, 256), nn.ReLU(), nn.Dropout(0.5), nn.Linear(256, 10))
 ```
 
-**`none-label-audit`** · evidence: standard  
-*Cause:* Some of these images are ambiguous or carry a wrong label, which no model change can fix.  
-*Fix:* Rank failures by the model's confidence in its wrong class and review the top ones by eye.  
-*Expected:* Identifies label noise and genuine ambiguity; tells you whether the ceiling is the data.  
-*Source:* common data-audit practice (high-confidence errors as label-noise suspects); effect unmeasured here
+**`none-crop-flip-aug`** · evidence: standard  
+*Cause:* The training pipeline has no geometric augmentation, so the CNN memorises pose and position of the training images.  
+*Fix:* Add random crop with padding and horizontal flip to the TRAIN transform only.  
+*Expected:* Higher clean accuracy, mainly on pose/position variation.  
+*Source:* standard CIFAR-10 training practice; effect unmeasured here
 
 ```python
-import torch
-import torch.nn.functional as F
-@torch.no_grad()
-def suspect_labels(model, loader, device, top=50):
-    model.eval(); rows = []
-    for idx, (x, y) in enumerate(loader):
-        p = F.softmax(model(x.to(device)), dim=1).cpu()
-        conf, pred = p.max(1)
-        for j in range(len(y)):
-            if pred[j] != y[j]:
-                rows.append((conf[j].item(), idx * loader.batch_size + j, y[j].item(), pred[j].item()))
-    return sorted(rows, reverse=True)[:top]   # (confidence, dataset index, true, predicted)
+from torchvision import transforms
+train_tf = transforms.Compose([
+    transforms.RandomCrop(32, padding=4),
+    transforms.RandomHorizontalFlip(),
+    transforms.ToTensor(),
+    transforms.Normalize((0.5, 0.5, 0.5), (0.5, 0.5, 0.5)),
+])
+# in setup_data_loaders: datasets.CIFAR10(..., train=True, transform=train_tf)
 ```
 
-### blur (139 failures)
+### blur (178 failures)
 
 **`blur-gaussian-aug-torchvision`** · evidence: standard  
 *Cause:* Training set has only sharp CIFAR-10 images, so edge/texture filters are never exposed to blur.  
@@ -284,7 +280,7 @@ blur_aug = A.OneOf([A.GaussianBlur(blur_limit=(3, 5)), A.MotionBlur(blur_limit=5
 # apply on numpy HWC uint8 images: img = blur_aug(image=img)["image"]
 ```
 
-### jpeg (98 failures)
+### jpeg (113 failures)
 
 **`jpeg-albumentations-quality`** · evidence: literature  
 *Cause:* Quality level varies; one fixed setting under-covers it.  
@@ -322,7 +318,7 @@ class RandomJPEG:
 train_tf = transforms.Compose([RandomJPEG(), transforms.ToTensor(), transforms.Normalize((0.5, 0.5, 0.5), (0.5, 0.5, 0.5))])
 ```
 
-### noise (25 failures)
+### noise (36 failures)
 
 **`noise-gaussian-aug`** · evidence: standard  
 *Cause:* Model relies on high-frequency pixel patterns that noise destroys; never trained on noisy inputs.  
@@ -357,7 +353,7 @@ import albumentations as A
 noise_aug = A.OneOf([A.ISONoise(color_shift=(0.01, 0.05), intensity=(0.1, 0.5)), A.GaussNoise()], p=0.3)
 ```
 
-### pixelate (5 failures)
+### pixelate (7 failures)
 
 **`pixelate-downscale-aug`** · evidence: standard  
 *Cause:* Detail is lost to downscale-then-upscale; the model has not seen blocky edges.  
@@ -412,5 +408,5 @@ class BlurPool2d(nn.Module):
 
 ---
 
-*Report generated by `visiondev diagnose` · 2026-11-29 23:44*  
+*Report generated by `visiondev diagnose` · 2026-11-30 04:07*  
 *Analysis: agent graph with statistical verification, structured output, data-driven recommendations*

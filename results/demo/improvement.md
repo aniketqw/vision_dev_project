@@ -1,11 +1,12 @@
 # VisionDev Improvement Run: VGGStyleCNN
 
-The fix cards retrieved by `visiondev diagnose --rag` were turned into a model and training change, then scored on the CIFAR-10 test set (same seed 0, Adam, batch size 32 for both runs).
+The fix cards retrieved by `visiondev diagnose --rag` were turned into a model and training change, then scored on the CIFAR-10 test set (same seed 0, Adam, batch size 32 for both runs). QUICK RUN: 10,000 training images, shortened schedules; a demo, not a result.
 
 ## Applied cards
 
 - `none-train-longer-cosine` (standard): Train for 20+ epochs with a cosine learning-rate schedule. → `{"epochs": 15, "cosine": true}`
 - `none-bn-wider-cnn` (standard): Use a wider CNN (64-128-256 channels) with BatchNorm2d after each conv. → `{"batchnorm": true, "width": 2.0}`
+- `none-crop-flip-aug` (standard): Add random crop with padding and horizontal flip to the TRAIN transform only. → `{"augment": "cropflip"}`
 
 ## What changed in the architecture
 
@@ -55,42 +56,41 @@ better, notes = improve_architecture(YourModel(), width=2.0, batchnorm=True)
 
 | | original | improved |
 |---|---|---|
-| epochs | 3 | 15 |
+| epochs | 2 | 6 |
 | cosine learning rate | no | yes |
 | parameters | 76,890 | 296,810 |
-| **test accuracy** | **55.86%** | **85.51%** |
-| change | | **+29.6 points** |
+| **test accuracy** | **32.03%** | **66.94%** |
+| change | | **+34.9 points** |
+
+How much is the recipe and how much the architecture (the original architecture trained with the same recipe as the improved one):
+
+| | test accuracy |
+|---|---|
+| original architecture, original recipe | 32.03% |
+| original architecture, improved recipe | 39.26% (+7.2, from the recipe) |
+| improved architecture, improved recipe | 66.94% (+27.7 more, from the architecture) |
 
 | epoch | original | improved |
 |---|---|---|
-| 0 | 43.48% | 63.07% |
-| 1 | 53.74% | 74.27% |
-| 2 | 55.86% | 77.43% |
-| 3 |  | 78.51% |
-| 4 |  | 80.12% |
-| 5 |  | 82.25% |
-| 6 |  | 83.12% |
-| 7 |  | 83.87% |
-| 8 |  | 83.95% |
-| 9 |  | 84.03% |
-| 10 |  | 83.76% |
-| 11 |  | 84.91% |
-| 12 |  | 85.26% |
-| 13 |  | 85.40% |
-| 14 |  | 85.51% |
+| 0 | 24.19% | 40.55% |
+| 1 | 32.03% | 51.48% |
+| 2 |  | 53.48% |
+| 3 |  | 61.59% |
+| 4 |  | 64.01% |
+| 5 |  | 66.94% |
 
 | class | original | improved | change |
 |---|---|---|---|
-| airplane | 46.8% | 87.3% | +40.5 |
-| automobile | 73.3% | 94.7% | +21.4 |
-| bird | 68.1% | 78.8% | +10.7 |
-| cat | 29.5% | 71.6% | +42.1 |
-| deer | 30.0% | 82.9% | +52.9 |
-| dog | 44.8% | 79.9% | +35.1 |
-| frog | 48.3% | 88.9% | +40.6 |
-| horse | 68.3% | 87.7% | +19.4 |
-| ship | 75.4% | 93.1% | +17.7 |
-| truck | 74.1% | 90.2% | +16.1 |
+| airplane | 65.2% | 67.8% | +2.6 |
+| automobile | 51.6% | 83.2% | +31.6 |
+| bird | 0.2% | 48.6% | +48.4 |
+| cat | 10.1% | 47.1% | +37.0 |
+| deer | 45.5% | 57.9% | +12.4 |
+| dog | 34.2% | 58.8% | +24.6 |
+| frog | 3.4% | 67.8% | +64.4 |
+| horse | 47.1% | 71.0% | +23.9 |
+| ship | 34.4% | 86.6% | +52.2 |
+| truck | 28.6% | 80.6% | +52.0 |
 
 Files: `architecture_baseline.txt`, `architecture_improved.txt`, `improved_model.pt` (state dict, build the model with `improve_architecture` and load it).
 Single seed per run; differences under about 1 point are within noise.
