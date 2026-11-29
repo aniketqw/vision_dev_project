@@ -1,6 +1,6 @@
 # rag_kb: fault -> fix knowledge base for the SimpleCNN
 
-`../visiondev/knowledge/fix_cards.jsonl` (20 cards, written by `build_cards.py`; used by `visiondev diagnose --rag`) maps a diagnosed fault (blur, noise, jpeg,
+`../visiondev/knowledge/fix_cards.jsonl` (21 cards, written by `build_cards.py`; used by `visiondev diagnose --rag`) maps a diagnosed fault (blur, noise, jpeg,
 pixelate, mixed) to a concrete change to `pipe/test.py`. Each card: distortions, symptom, cause, fix,
 code snippet, expected effect, evidence level, source, and `verified_by_run` (empty until measured).
 
