@@ -231,10 +231,16 @@ In the same run, the top confusions shrank (ship to airplane 457 to 74, frog to 
 
 ```bash
 pip install -e ".[diagnosis]"
-visiondev demo --model examples/cifar10_vgg_style.py:VGGStyleCNN --cifar-root ./data           # full run
-visiondev demo --model examples/cifar10_vgg_style.py:VGGStyleCNN --quick --no-open             # demo size
-visiondev diagnose <run_dir> --rag          # re-run the diagnosis on a finished run
-visiondev improve  <run_dir> --model examples/cifar10_simplecnn.py:SimpleCNN --cifar-root ./data
+# full run
+visiondev demo --model examples/cifar10_vgg_style.py:VGGStyleCNN \
+    --cifar-root ./data
+# demo size
+visiondev demo --model examples/cifar10_vgg_style.py:VGGStyleCNN \
+    --quick --no-open
+# re-run the diagnosis on a finished run
+visiondev diagnose <run_dir> --rag
+visiondev improve <run_dir> --cifar-root ./data \
+    --model examples/cifar10_simplecnn.py:SimpleCNN
 ```
 
 Result files: `results/tagger/`, `results/diagnosis_reports/`, `results/rag/`, `results/improvement/`, `results/demo/`.
