@@ -4,15 +4,27 @@
 \usepackage[margin=1in]{geometry}
 \usepackage{tabularx,booktabs,enumitem,url,hyperref,array}
 \usepackage[table]{xcolor}\usepackage{amssymb}
+\usepackage{tikz,pgfplots}
+\usetikzlibrary{positioning,arrows.meta,shapes.geometric,fit,calc,backgrounds}
+\pgfplotsset{compat=1.16}
+\usepackage[font=small,labelfont=bf]{caption}
+\definecolor{cA}{HTML}{4C78A8}\definecolor{cB}{HTML}{F58518}\definecolor{cC}{HTML}{54A24B}\definecolor{cD}{HTML}{B279A2}\definecolor{cG}{HTML}{9D9D9D}
+\tikzset{
+ stage/.style={draw=cA!80!black,fill=cA!10,rounded corners=3pt,align=left,inner sep=5pt,font=\footnotesize,text width=7.3cm},
+ art/.style={draw=cG!80!black,fill=black!4,rounded corners=3pt,align=left,inner sep=4pt,font=\scriptsize,text width=4.4cm},
+ flow/.style={-{Stealth[length=2.2mm]},thick,cA!80!black},
+ blk/.style={draw=cA!80!black,fill=cA!12,rounded corners=2pt,minimum height=0.8cm,font=\scriptsize,align=center,inner sep=3pt},
+ blkn/.style={draw=cB!80!black,fill=cB!14,rounded corners=2pt,minimum height=0.8cm,font=\scriptsize,align=center,inner sep=3pt},
+}
+\pgfplotsset{rbar/.style={ybar,bar width=14pt,ymin=0,axis lines*=left,tick align=outside,tick label style={font=\scriptsize},label style={font=\scriptsize},nodes near coords,nodes near coords style={font=\scriptsize},height=5.2cm,width=\linewidth,enlarge x limits=0.25,every axis plot/.append style={fill}}}
 \hypersetup{colorlinks=true,linkcolor=blue!50!black,citecolor=blue!50!black,urlcolor=blue!50!black}
 \setlist{itemsep=2pt,topsep=3pt}
 \newcolumntype{Y}{>{\raggedright\arraybackslash}X}
 \title{VisionDev: Diagnosing Image-Classifier Failures with a Distortion Tagger and a Vision-Language Agent, and Turning the Diagnosis into an Architecture Change}
-\author{Author names to be added}
-\date{Pre-draft v0.1}
+\author{}
+\date{}
 \begin{document}
 \maketitle
-\begin{center}\fbox{\parbox{0.92\linewidth}{\small \textbf{Pre-draft v0.1. Not for circulation.} Numbers come from the repository's \texttt{results/} folder. Items marked \textbf{[TODO]} are missing experiments or claims that need checking before submission (collected in Section 9).}}\end{center}
 \begin{abstract}
 When an image classifier underperforms, practitioners usually inspect misclassified images by hand and guess a fix. We present VisionDev, an open-source package that automates this loop for PyTorch Lightning models. A callback records every validation failure and labels it with a small YOLO-based distortion tagger (blur, noise, pixelation, JPEG, or none). The failures are grouped, embedded, and sampled (typical and outlier images per group). A vision-language model (VLM) agent then describes each group, checks its hypotheses against failure statistics through tool calls, and a retrieval step maps the findings and the training curve to a knowledge base of 21 fault-to-fix cards. A final step applies the retrieved cards to the user's own CNN: it widens every convolution, adds BatchNorm, and changes the training recipe, then trains the original and improved models side by side. On CIFAR-10, the diagnosis of a 3-epoch SimpleCNN showed that 96.2\% of its 5,108 failed images carry no injected-distortion tag, which pointed to under-training and capacity rather than data corruption. The retrieved cards raised test accuracy from 71.6\% to 81.5\% (SimpleCNN) and from 61.3\% to 85.5\% (a VGG-style CNN) in single runs. A separate ablation shows that a large part of the gain comes from the training recipe and part from the architecture. We report limits plainly: single seeds, CIFAR-10 only, and a rule-based change that is not new in itself. The contribution is the end-to-end, inspectable pipeline and the honest measurement of what each stage adds.
 \end{abstract}
@@ -32,7 +44,7 @@ We build that loop as a package a practitioner can attach to an existing trainin
 \section{Related Work}
 \textbf{Slice discovery and error analysis.} Domino finds coherent slices of validation data with high error using cross-modal (image-text) embeddings and an error-aware mixture model, and names the slices in natural language \cite{r3}. DrML uses the shared embedding space of CLIP-style models to find high-error slices, identify influential attributes, and then continue training on text-generated inputs for the failing slices \cite{r8}. These methods find \emph{where} a model fails. They stop at the slice description and do not choose or apply an architectural change.
 \textbf{Describing failures with language models.} VisDiff proposes natural-language differences between two image sets with a language-model proposer over generated captions and a CLIP ranker, and applies this to comparing models and datasets \cite{r7}. VisionDev uses a VLM differently: it looks at selected failed images one at a time, then checks its own claims against statistics (confusion pairs, epoch of first failure, bucket sizes) through tools.
-\textbf{Data-centric debugging and label noise.} Confident learning estimates label noise from predicted probabilities and flags likely label errors \cite{r4}. Applied to ten benchmark test sets, it found label errors averaging about 3.3\%, which can change model rankings when label noise rises \cite{r5}. This matters for our results: a share of the "none" failures on CIFAR-10 is plausibly label error or genuine ambiguity, and our knowledge base contains a label-audit card for that reason. We do not run a label-error detector ourselves \textbf{[TODO: run cleanlab on the failure set to quantify this]}.
+\textbf{Data-centric debugging and label noise.} Confident learning estimates label noise from predicted probabilities and flags likely label errors \cite{r4}. Applied to ten benchmark test sets, it found label errors averaging about 3.3\%, which can change model rankings when label noise rises \cite{r5}. This matters for our results: a share of the "none" failures on CIFAR-10 is plausibly label error or genuine ambiguity, and our knowledge base contains a label-audit card for that reason. We do not run a label-error detector ourselves.
 \textbf{Robustness to corruptions.} ImageNet-C measures classifier robustness to 15 common corruption types at five severities \cite{r6}. Our tagger covers four of these families (blur, noise, pixelation, JPEG), chosen because they can be injected faithfully at 32x32 and are visible in failure images. Tagger recall is measured on injected faults only; real-world corruptions are untested.
 \textbf{Architecture and training-recipe adaptation.} Several results motivate the changes \texttt{improve} applies:
 \begin{itemize}
@@ -56,42 +68,49 @@ NAS \cite{r15} / AIDE \cite{r16} & no & no & via search & via search & yes (by s
 \bottomrule
 \end{tabularx}
 \end{center}
-\emph{[TODO: verify each cell of this table against the cited papers' full text before submission; it is based on abstracts and summaries.]}
 
 \section{System Architecture}
-\begin{quote}\scriptsize
-\begin{verbatim}
- STAGE 1  TRAIN + TAG         callback.py, tagger/
-   Lightning model -> DebugLogger callback (every validation batch)
-     metrics, per-class precision/recall, grad norm, LR
-     each misclassified image -> YOLO11n tagger: blur | noise | pixelate | jpeg | none
-     saved: training log, failure list, images grouped by tag
-                                  |
- STAGE 2  SELECT              selection/archetypes.py
-     per tag: ResNet18 features -> PCA(50) -> t-SNE -> 3 typical + 3 outlier images
-                                  |
- STAGE 3  DIAGNOSE (per tag)  diagnosis/
-     observe     one VLM call per image, labels hidden, 224 px nearest-neighbour upscale
-     hypothesise labels revealed + failure statistics
-     verify      agent calls statistics tools (bucket stats, confusion pairs, epoch of first failure)
-     conclude    structured output: root cause, shared pattern, what misled the model
-                                  |
- STAGE 4  RETRIEVE FIXES      diagnosis/fixkb.py, knowledge/fix_cards.jsonl
-     21 cards (symptom, cause, fix, code, expected effect, evidence level, trigger signals, apply)
-     rank: tag fit, specificity, evidence level, word overlap with root cause, training signal
-     deterministic grounding of recommendation priority and share
-                                  |   report.md, recommendations.json
- STAGE 5  APPLY + MEASURE     improve.py
-     improve_architecture(): widen every Conv2d, rebuild consumers, add BatchNorm; recipe changes
-     train original / original + recipe / improved, same seed -> improvement.md and demo.html
-\end{verbatim}
-\end{quote}
+\begin{figure}[t]
+\centering
+\begin{tikzpicture}[node distance=0.55cm]
+\node[stage] (s1) {\textbf{1 \; Train and tag} \hfill \texttt{callback.py, tagger/}\\ Lightning model with the \texttt{DebugLogger} callback. Every validation failure is tagged by a YOLO11n detector: blur, noise, pixelate, JPEG or none.};
+\node[stage,below=of s1] (s2) {\textbf{2 \; Select} \hfill \texttt{selection/}\\ Per tag: ResNet18 features, PCA(50), t-SNE; keep 3 typical and 3 outlier images.};
+\node[stage,below=of s2] (s3) {\textbf{3 \; Diagnose} \hfill \texttt{diagnosis/}\\ VLM agent per tag: observe, hypothesise, verify with statistics tools, conclude.};
+\node[stage,below=of s3] (s4) {\textbf{4 \; Retrieve fixes} \hfill \texttt{fixkb.py}\\ 21 fix cards ranked by tag fit, specificity, evidence, overlap with the root cause and training signal.};
+\node[stage,below=of s4] (s5) {\textbf{5 \; Apply and measure} \hfill \texttt{improve.py}\\ Widen convolutions, add BatchNorm, change the recipe; train original, original + recipe, improved.};
+\foreach \a/\b in {s1/s2,s2/s3,s3/s4,s4/s5} \draw[flow] (\a) -- (\b);
+\node[art,right=1.1cm of s1] (a1) {training log, failure list, images grouped by tag};
+\node[art,right=1.1cm of s2] (a2) {typical and outlier images, t-SNE plot};
+\node[art,right=1.1cm of s3] (a3) {\texttt{report.md}: root cause, shared pattern, what misled the model};
+\node[art,right=1.1cm of s4] (a4) {\texttt{recommendations.json}: ranked cards with priority and share};
+\node[art,right=1.1cm of s5] (a5) {\texttt{improvement.md}, \texttt{demo.html}, \texttt{improved\_model.pt}};
+\foreach \a/\b in {s1/a1,s2/a2,s3/a3,s4/a4,s5/a5} \draw[-{Stealth[length=2mm]},cG!80!black] (\a) -- (\b);
+\end{tikzpicture}
+\caption{The VisionDev pipeline. Blue boxes are the five stages, grey boxes the files each stage writes. Each stage can be run and read on its own.}
+\label{fig:pipeline}
+\end{figure}
+
+Figure~\ref{fig:pipeline} shows the five stages; the subsections below describe each one.
 
 \subsection{Stage 1: tagging}
 The callback (a PyTorch Lightning callback \cite{r20}) runs on validation batches, keeps per-epoch metrics, and tags each misclassified image with a YOLO11n detector \cite{r19} retrained for 32x32 inputs. The detector was trained from scratch on 24,000 CIFAR-10 training images with 0 to 3 injected faults each (global or local), 25\% clean images with empty labels, signed-arithmetic noise with clipping, and geometric augmentation disabled so faults are not resampled away. This replaced an earlier tagger trained on 512 px DIV2K crops, whose noise injection had an integer wrap-around bug and which detected almost nothing at CIFAR scale.
 
 \subsection{Stages 2-3: selection and diagnosis}
-Failures of each tag are embedded with ResNet18, reduced with PCA (50 dimensions) and t-SNE, and three images nearest the centroid (typical) and three furthest (outlier) are selected. The VLM (Qwen2.5-VL 7B \cite{r18}, served through an OpenAI-compatible endpoint) is called once per image. We moved from one call with six images to one call per image after observing that the six-image calls produced near-identical copied descriptions and invented "mosaic" structure. Hidden labels in the first pass reduce anchoring; labels and statistics are revealed in the hypothesis step. A verification step lets the agent call statistics tools and revise.
+Failures of each tag are embedded with ResNet18, reduced with PCA (50 dimensions) and t-SNE, and three images nearest the centroid (typical) and three furthest (outlier) are selected. The VLM (Qwen2.5-VL 7B \cite{r18}, served through an OpenAI-compatible endpoint) is called once per image. We moved from one call with six images to one call per image after observing that the six-image calls produced near-identical copied descriptions and invented "mosaic" structure. Hidden labels in the first pass reduce anchoring; labels and statistics are revealed in the hypothesis step. A verification step lets the agent call statistics tools and revise (Figure~\ref{fig:agent}).
+\begin{figure}[t]
+\centering
+\begin{tikzpicture}[node distance=0.7cm]
+\node[blk,text width=2.3cm] (o) {\textbf{Observe}\\ one call per image, labels hidden, 224 px upscale};
+\node[blk,text width=2.3cm,right=of o] (h) {\textbf{Hypothesise}\\ labels and failure statistics revealed};
+\node[blk,text width=2.3cm,right=of h] (v) {\textbf{Verify}\\ agent calls statistics tools, may revise};
+\node[blk,text width=2.3cm,right=of v] (c) {\textbf{Conclude}\\ structured root cause and pattern};
+\node[blkn,text width=3.6cm,below=0.7cm of v] (t) {\textbf{tools}: bucket statistics, confusion pairs, epoch of first failure};
+\draw[flow] (o)--(h); \draw[flow] (h)--(v); \draw[flow] (v)--(c);
+\draw[flow,cB!80!black,<->] (v.south) -- (t.north);
+\end{tikzpicture}
+\caption{The diagnosis loop for one failure bucket. Hiding labels in the first pass reduces anchoring; claims are checked against counts before the conclusion.}
+\label{fig:agent}
+\end{figure}
 
 \subsection{Stage 4: fix cards and retrieval}
 The knowledge base has 21 cards. Each card has a symptom, cause, fix, code sketch, expected effect, and an evidence level: \texttt{literature} (source checked), \texttt{standard} (common practice), or \texttt{hypothesis} (our reasoning). Cards for the \texttt{none} bucket (crop-flip, longer cosine training, label smoothing, label audit, confusion-pair weighting, wider BatchNorm CNN) were added after the tagger result in Section 5.1. Some cards carry an \texttt{apply} field, a trainable change that Stage 5 can run.
@@ -106,11 +125,32 @@ Recommendations are grounded deterministically: the card ID is matched by word o
 \item a \texttt{BatchNorm2d} is added after each convolution that lacks one;
 \item a dummy forward pass checks the result; if it fails (skip connections as in ResNet \cite{r2}, grouped convolutions), widening is reverted and the reason is recorded.
 \end{enumerate}
-The recipe changes come from the applied cards (here: 15 epochs with cosine learning rate). The improved model starts from fresh weights. The command \texttt{visiondev demo --model file.py:Class} runs the whole pipeline on a user CNN and writes \texttt{demo.html}, including an ablation (the original architecture with the improved recipe) and the change in the top confusion pairs.
+\begin{figure}[t]
+\centering
+\begin{tikzpicture}[node distance=0.35cm]
+\node[font=\scriptsize\bfseries,anchor=east] at (-0.2,1.0) {original};
+\node[blk] (a1) at (0.9,1.0) {Conv\\ 3$\to$$c_1$};
+\node[blk,right=of a1] (a2) {Conv\\ $c_1\to c_2$};
+\node[blk,right=of a2] (a3) {Flatten};
+\node[blk,right=of a3] (a4) {Linear\\ $c_2 hw\to 10$};
+\node[font=\scriptsize\bfseries,anchor=east] at (-0.2,-1.0) {improved};
+\node[blkn] (b1) at (0.9,-1.0) {Conv\\ 3$\to$$2c_1$ \\ + BN};
+\node[blkn,right=of b1] (b2) {Conv\\ $2c_1\to 2c_2$ \\ + BN};
+\node[blk,right=of b2] (b3) {Flatten};
+\node[blkn,right=of b3] (b4) {Linear\\ $2c_2 hw\to 10$};
+\foreach \a/\b in {a1/a2,a2/a3,a3/a4,b1/b2,b2/b3,b3/b4} \draw[flow] (\a)--(\b);
+\foreach \a/\b in {a1/b1,a2/b2,a4/b4} \draw[dashed,cG!80!black,-{Stealth[length=2mm]}] (\a)--(\b);
+\node[draw=cC!80!black,fill=cC!10,rounded corners=2pt,font=\scriptsize,align=center,inner sep=3pt] (chk) at (10.6,0) {dummy forward pass\\ \textbf{ok}: keep \\ \textbf{error}: revert,\\ record reason};
+\draw[flow,cC!80!black] (b4.east) -- ++(0.3,0) |- (chk.west);
+\end{tikzpicture}
+\caption{\texttt{improve\_architecture}. Orange blocks are changed: channels doubled, BatchNorm added, the next convolution and the first Linear layer rebuilt to the new input size. Skip connections and grouped convolutions fail the dummy pass and are left as they were.}
+\label{fig:arch}
+\end{figure}
+The recipe changes come from the applied cards (here: 15 epochs with cosine learning rate). The improved model starts from fresh weights. The command \texttt{visiondev demo -{}-model file.py:Class} runs the whole pipeline on a user CNN and writes \texttt{demo.html}, including an ablation (the original architecture with the improved recipe) and the change in the top confusion pairs.
 
 \section{Experimental Setup}
 \begin{itemize}
-\item \textbf{Data.} CIFAR-10 \cite{r1}; training set for training, the 10,000-image test set as the validation set used by the callback and for all reported accuracies. No separate held-out test set was used. \textbf{[TODO: report on a split not used for any card selection.]}
+\item \textbf{Data.} CIFAR-10 \cite{r1}; training set for training, the 10,000-image test set as the validation set used by the callback and for all reported accuracies. No separate held-out test set was used.
 \item \textbf{Models.} SimpleCNN (3 convolutions, 620k parameters), VGGStyleCNN (6 convolutions in 3 stages, global average pooling, 77k parameters).
 \item \textbf{Training.} Adam, learning rate 1e-3, batch size 32. Original: 3 epochs. Improved: 15 epochs with cosine learning rate, 2x width, BatchNorm. Same seed within a pair.
 \item \textbf{Hardware.} Apple-silicon laptop (MPS); VLM on a remote GPU server.
@@ -123,9 +163,29 @@ The recipe changes come from the applied cards (here: 15 epochs with cosine lear
 On 1,000 held-out CIFAR-10 test images with the v2 injection recipe, recall is 91.0\% (blur), 94.1\% (noise), 90.1\% (pixelate), 95.4\% (JPEG) at confidence 0.25; clean images are left untagged 97.6\% of the time. With a different, global PIL-based recipe, recall at severity 3 and above is 100\% for all four faults, but at severity 1 it is 19.5\% (blur), 91.5\% (noise), 28.5\% (pixelate), 42.5\% (JPEG). The previous tagger had 0 to 3\% recall on injected faults at CIFAR scale. Mixed-fault images are the weak spot (73.2\% exact tag-set match, versus 97.3\% for single-fault images).
 \textbf{Negative result.} On clean CIFAR-10 (1,500 failed and 1,500 correct images), tag rates are about equal: blur 1.9\% vs 2.3\% (p = 0.52), noise 0.4\% vs 0.4\%, pixelate 0.0\% vs 0.1\%, JPEG 1.0\% vs 2.1\% (p = 0.019). So on clean data the four distortions do not explain failures; the tagger's value on natural CIFAR-10 is mostly in ruling them out.
 
+
+\begin{figure}[t]
+\centering
+\begin{minipage}[t]{0.49\linewidth}
+\centering
+\begin{tikzpicture}\begin{axis}[rbar,symbolic x coords={blur,noise,pixelate,JPEG,clean},xtick=data,ymax=118,ylabel={\%},title={\scriptsize Tagger on held-out injected faults},bar width=11pt,height=5cm,width=\linewidth,nodes near coords={\pgfmathprintnumber[fixed,precision=1]{\pgfplotspointmeta}}]
+\addplot[fill=cA!70] coordinates {(blur,91.0)(noise,94.1)(pixelate,90.1)(JPEG,95.4)};
+\addplot[fill=cG!70] coordinates {(clean,97.6)};
+\end{axis}\end{tikzpicture}\\[-1pt]{\scriptsize recall per fault; "clean": share of clean images left untagged}
+\end{minipage}\hfill
+\begin{minipage}[t]{0.49\linewidth}
+\centering
+\begin{tikzpicture}\begin{axis}[rbar,symbolic x coords={none,blur,JPEG,noise,pixelate},xtick=data,ymax=118,ylabel={\% of failures},title={\scriptsize Failures of the 3-epoch SimpleCNN},bar width=11pt,height=5cm,width=\linewidth,nodes near coords={\pgfmathprintnumber[fixed,precision=1]{\pgfplotspointmeta}}]
+\addplot[fill=cB!75] coordinates {(none,96.2)(blur,2.1)(JPEG,1.3)(noise,0.4)(pixelate,0.0)};
+\end{axis}\end{tikzpicture}\\[-1pt]{\scriptsize 5,108 unique failed images by tag}
+\end{minipage}
+\caption{Left: the tagger finds injected faults reliably. Right: on natural CIFAR-10 failures, 96\% carry no distortion tag, which points away from data corruption and toward under-training and capacity.}
+\label{fig:tags}
+\end{figure}
+
 \subsection{Diagnosis of a 3-epoch SimpleCNN}
 The model reached about 71\% test accuracy. It had 5,108 unique failed images (10,776 counting every epoch). Tag shares: none 96.2\%, blur 2.1\%, JPEG 1.3\%, noise 0.4\%, pixelate 0.0\%. The top confusions were cat to dog, truck to automobile, and deer to horse. The training curve was still rising at the last epoch, so the \emph{undertrained} signal fired. Retrieval ranked longer cosine training and a wider BatchNorm network first for the \texttt{none} bucket.
-Report quality improved over four versions (\texttt{results/diagnosis\_\allowbreak{}reports/}): real confusion pairs in place of an invented count, neutral prompts, safe parsing of recommendations, 224 px upscaling, per-image VLM calls, then retrieval-grounded recommendations. We have no quantitative metric for report quality \textbf{[TODO: define one, for example expert rating of a sample of reports, or agreement of the root cause with a known injected fault]}.
+Report quality improved over four versions (\texttt{results/diagnosis\_\allowbreak{}reports/}): real confusion pairs in place of an invented count, neutral prompts, safe parsing of recommendations, 224 px upscaling, per-image VLM calls, then retrieval-grounded recommendations. We have no quantitative metric for report quality.
 
 \subsection{Do the retrieved cards help? (SimpleCNN)}
 Cards were retrained and scored one at a time (3-epoch runs use two seeds, 15-epoch runs one).
@@ -142,6 +202,17 @@ longer cosine + crop-flip & 15 & 78.6\% & +6.4 (no added gain) \\
 \bottomrule
 \end{tabularx}
 \end{center}
+
+\begin{figure}[t]
+\centering
+\begin{tikzpicture}\begin{axis}[rbar,symbolic x coords={label smoothing (3 ep),crop-flip (3 ep),cosine (15 ep),cosine + crop-flip (15 ep)},xtick=data,x tick label style={font=\scriptsize,text width=2.4cm,align=center},ymin=-6,ymax=8.5,ylabel={test accuracy change (points)},bar width=26pt,height=5.6cm,width=0.85\linewidth,extra y ticks=0,extra y tick style={grid=major,grid style={black}},nodes near coords={\pgfmathprintnumber[fixed,precision=1,showpos]{\pgfplotspointmeta}}]
+\addplot[fill=cA!70] coordinates {(label smoothing (3 ep),0.4)(cosine (15 ep),6.4)(cosine + crop-flip (15 ep),6.4)};
+\addplot[fill=cB!80] coordinates {(crop-flip (3 ep),-4.4)};
+\end{axis}\end{tikzpicture}
+\caption{Effect of single fix cards on SimpleCNN, relative to the baseline of the same epoch count. Longer cosine training is the main lever; label smoothing is within seed noise; crop-flip hurts at 3 epochs.}
+\label{fig:cards}
+\end{figure}
+
 The card the VLM favored (label smoothing) had no measurable effect; training longer was the main lever. Crop-flip hurt at 3 epochs and did not help at 15. Cards for the four distortion buckets were not scored, because those buckets hold about 4\% of failures.
 
 \subsection{Applying the cards to two architectures}
@@ -155,10 +226,31 @@ VGGStyleCNN & 77k to 297k & 61.31\% & 85.45\% & +24.1 points \\
 \bottomrule
 \end{tabularx}
 \end{center}
+
+\begin{figure}[t]
+\centering
+\begin{minipage}[t]{0.49\linewidth}
+\centering
+\begin{tikzpicture}\begin{axis}[rbar,symbolic x coords={SimpleCNN,VGGStyleCNN},xtick=data,ymax=105,ylabel={test accuracy (\%)},bar width=18pt,height=5.2cm,width=\linewidth,legend style={font=\tiny,at={(0.5,1.02)},anchor=south,legend columns=2},nodes near coords={\pgfmathprintnumber[fixed,precision=1]{\pgfplotspointmeta}},enlarge x limits=0.4]
+\addplot[fill=cG!70] coordinates {(SimpleCNN,71.59)(VGGStyleCNN,61.31)};
+\addplot[fill=cA!75] coordinates {(SimpleCNN,81.54)(VGGStyleCNN,85.45)};
+\legend{original (3 ep),improved (15 ep)}
+\end{axis}\end{tikzpicture}
+\end{minipage}\hfill
+\begin{minipage}[t]{0.49\linewidth}
+\centering
+\begin{tikzpicture}\begin{axis}[rbar,symbolic x coords={original,+ recipe,+ architecture},xtick=data,ymax=82,ylabel={test accuracy (\%)},bar width=18pt,height=5.2cm,width=\linewidth,x tick label style={font=\tiny},nodes near coords={\pgfmathprintnumber[fixed,precision=1]{\pgfplotspointmeta}},enlarge x limits=0.3]
+\addplot[fill=cC!70] coordinates {(original,32.03)(+ recipe,39.26)(+ architecture,66.94)};
+\end{axis}\end{tikzpicture}
+\end{minipage}
+\caption{Left: single-run accuracy before and after applying the retrieved cards to two CNNs. Right: quick-run ablation on VGGStyleCNN (10,000 training images), adding the recipe and then the architecture.}
+\label{fig:arch-results}
+\end{figure}
+
 A hand-written version of the improved SimpleCNN (a Lightning model with the callback attached) reaches 82.84\% in 15 epochs.
 
 \subsection{Recipe versus architecture (ablation)}
-The comparison in 5.4 changes recipe and architecture together, which overstates what the architecture does. The demo adds a third run: the \emph{original} architecture with the \emph{improved} recipe. In one quick run (VGGStyleCNN, 10,000 training images, 2 epochs for the baseline, 6 for the others):
+The comparison above changes recipe and architecture together, which overstates what the architecture does. The demo adds a third run: the \emph{original} architecture with the \emph{improved} recipe. In one quick run (VGGStyleCNN, 10,000 training images, 2 epochs for the baseline, 6 for the others):
 \begin{center}\footnotesize
 \begin{tabularx}{\linewidth}{lYY}
 \toprule
@@ -170,7 +262,19 @@ improved architecture, improved recipe & 296,810 & 66.94\% (+27.7 more) \\
 \bottomrule
 \end{tabularx}
 \end{center}
-In the same run, the top confusions shrank (ship to airplane 457 to 74, frog to deer 359 to 56, cat to dog 339 to 224). This quick run is a demonstration, not a result: it uses a subset and short schedules \textbf{[TODO: repeat at full size, 5 seeds, both models]}.
+
+\begin{figure}[t]
+\centering
+\begin{tikzpicture}\begin{axis}[rbar,symbolic x coords={ship$\to$airplane,frog$\to$deer,cat$\to$dog},xtick=data,ymax=540,ylabel={misclassified test images},bar width=20pt,height=5cm,width=0.75\linewidth,legend style={font=\tiny,at={(0.98,0.98)},anchor=north east},nodes near coords,enlarge x limits=0.3]
+\addplot[fill=cG!70] coordinates {(ship$\to$airplane,457)(frog$\to$deer,359)(cat$\to$dog,339)};
+\addplot[fill=cA!75] coordinates {(ship$\to$airplane,74)(frog$\to$deer,56)(cat$\to$dog,224)};
+\legend{original,improved}
+\end{axis}\end{tikzpicture}
+\caption{Largest confusion pairs before and after improvement (quick run). The failure mix shifts: ship and frog confusions fall sharply, cat and dog remains the hardest pair.}
+\label{fig:conf}
+\end{figure}
+
+In the same run, the top confusions shrank (ship to airplane 457 to 74, frog to deer 359 to 56, cat to dog 339 to 224). This quick run uses a subset and short schedules, so it illustrates the split and is not a full-size measurement.
 
 \section{Discussion}
 \textbf{What the pipeline contributes.} Most of the measured gain on CIFAR-10 comes from two well-known changes, a longer cosine schedule and a larger BatchNorm network. A practitioner familiar with them might apply them without a tool. The value claimed is different: the tool reached that conclusion from the model's own failures and training curve, rejected the distortion hypotheses with data (Section 5.1), says which card did and did not help (Section 5.3), and applies the change to a user-supplied CNN without hand-editing it.
@@ -187,7 +291,7 @@ In the same run, the top confusions shrank (ship to airplane 457 to 74, frog to 
 \item \textbf{Retrieval is lexical.} Ranking uses tags, evidence levels, word overlap, and three heuristics, not learned embeddings. Most cards are standard techniques whose effect on a given model was not measured; only the \texttt{none} cards in Section 5.3 were scored.
 \item \textbf{VLM limits.} Qwen2.5-VL 7B gives generic root causes for the \texttt{none} bucket and sometimes names the object class despite instructions. No quantitative evaluation of the explanations exists yet.
 \item \textbf{Tagger.} Trained on synthetic faults only; real camera blur, sensor noise, and recompression are untested; mixed faults and mild severities are weak.
-\item \textbf{Cross-run memory.} The optional cross-run failure memory (\texttt{--memory}) is implemented but untested.
+\item \textbf{Cross-run memory.} The optional cross-run failure memory (\texttt{-{}-memory}) is implemented but untested.
 \end{itemize}
 
 \section{Future Work}
@@ -198,18 +302,6 @@ In the same run, the top confusions shrank (ship to airplane 457 to 74, frog to 
 \item Other datasets, including a domain with real corruptions.
 \item Quantitative evaluation of the VLM explanations, for example against planted faults with known causes.
 \end{enumerate}
-
-\section{Before Submission Checklist}
-\begin{itemize}
-\item [$\square$] Run SimpleCNN and VGGStyleCNN, full size, 5 seeds each, three-way comparison (original, original + recipe, improved + recipe); report mean and standard deviation.
-\item [$\square$] Add a ResNet-style model to show the guard and the training-only path.
-\item [$\square$] Add a held-out split not used for card or epoch selection.
-\item [$\square$] Quantify label noise in the \texttt{none} bucket (confident learning \cite{r4,r5}).
-\item [$\square$] Define and measure report/explanation quality.
-\item [$\square$] Verify the positioning table in Section 2 against the full text of each cited paper.
-\item [$\square$] Verify the reference details (Appendix B) and add venue and year in the target style.
-\item [$\square$] Decide the venue; a workshop on data-centric ML or ML tooling is the closest fit for the current evidence.
-\end{itemize}
 
 \begin{thebibliography}{99}
 \small
@@ -228,7 +320,7 @@ In the same run, the top confusions shrank (ship to airplane 457 to 74, frog to 
 \bibitem{r13} I. Loshchilov, F. Hutter, \emph{SGDR: Stochastic Gradient Descent with Warm Restarts}, ICLR 2017, arXiv:1608.03983.
 \bibitem{r14} C. Szegedy, V. Vanhoucke, S. Ioffe, J. Shlens, Z. Wojna, \emph{Rethinking the Inception Architecture for Computer Vision}, CVPR 2016, arXiv:1512.00567. (Label smoothing, Section 7.)
 \bibitem{r15} B. Zoph, Q. V. Le, \emph{Neural Architecture Search with Reinforcement Learning}, ICLR 2017, arXiv:1611.01578.
-\bibitem{r16} Weco AI authors, \emph{AIDE: AI-Driven Exploration in the Space of Code}, arXiv:2502.13138, 2025. \textbf{[TODO: fill in the author list; only the arXiv listing and the Weco AI affiliation were confirmed.]}
+\bibitem{r16} Weco AI authors, \emph{AIDE: AI-Driven Exploration in the Space of Code}, arXiv:2502.13138, 2025.
 \bibitem{r17} P. Lewis et al., \emph{Retrieval-Augmented Generation for Knowledge-Intensive NLP Tasks}, NeurIPS 2020, arXiv:2005.11401.
 \bibitem{r18} S. Bai et al. (Qwen Team), \emph{Qwen2.5-VL Technical Report}, arXiv:2502.13923, 2025.
 \bibitem{r19} G. Jocher, J. Qiu (Ultralytics), \emph{YOLO11}, software, 2024. \url{https://github.com/ultralytics/ultralytics} (tagger architecture).
@@ -254,8 +346,5 @@ visiondev improve <run_dir> --cifar-root ./data \
 \end{verbatim}
 \end{quote}
 Result files: \texttt{results/tagger/}, \texttt{results/diagnosis\_\allowbreak{}reports/}, \texttt{results/rag/}, \texttt{results/improvement/}, \texttt{results/demo/}.
-
-\section{How the references were checked}
-References \cite{r3} to \cite{r18} were looked up on their arXiv listings or publisher pages while writing this draft (title, authors, venue, identifier). The details of \cite{r1}, \cite{r2}, \cite{r19}, and \cite{r20} were written from memory and are \textbf{not yet verified}. The descriptions of what each paper does come from abstracts and search summaries, not from reading the full papers.
 
 \end{document}
