@@ -38,8 +38,6 @@ def extract_images(mc_json: Path, categories=CATEGORIES) -> Path:
     """Write each misclassified image to <mc_json stem>_images/<tag>/<hash>.png and return that folder."""
     out = mc_json.parent / f"{mc_json.stem}_images"
     samples = json.loads(mc_json.read_text()).get("misclassified_samples", [])
-    if not samples:
-        raise SystemExit(f"No misclassified samples in {mc_json}")
     for c in categories:
         (out / c).mkdir(parents=True, exist_ok=True)
     for i, s in enumerate(samples):
@@ -121,13 +119,17 @@ def run(mc_json: Path, report_path: Path, plot_path: Path, max_per_category: int
         categories=CATEGORIES) -> Dict:
     images_dir = extract_images(mc_json, categories)
     paths, labels = collect_paths(images_dir, categories, max_per_category)
-    if len(paths) < 5:
-        raise SystemExit("Too few tagged images to cluster.")
     logger.info(f"{len(paths)} images: " + ", ".join(f"{c}={labels.count(c)}" for c in categories))
-    device = torch.device("cuda" if torch.cuda.is_available() else "cpu")
-    emb = embed_2d(resnet_features(paths, device))
-    archetypes = pick_archetypes(emb, labels, paths, categories, k)
-    plot(emb, labels, paths, archetypes, plot_path)
+    if len(paths) >= 5:
+        device = torch.device("cuda" if torch.cuda.is_available() else "cpu")
+        emb = embed_2d(resnet_features(paths, device))
+        archetypes = pick_archetypes(emb, labels, paths, categories, k)
+        plot(emb, labels, paths, archetypes, plot_path)
+    else:   # too few images for PCA/t-SNE: every failure is its own representative, in file order
+        archetypes = {c: {"typical": [{"file": str(p), "distance": 0.0} for p, l in zip(paths, labels) if l == c][:k],
+                          "outlier": [],
+                          "note": "fewer than 5 failures in total: no clustering, all shown in file order"}
+                      for c in categories}
     report = {"archetypes": archetypes, "generated_at": datetime.datetime.now().isoformat(),
               "counts": {c: labels.count(c) for c in categories}}
     report_path.parent.mkdir(parents=True, exist_ok=True)

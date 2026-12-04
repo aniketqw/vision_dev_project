@@ -15,6 +15,7 @@ dependencies = [
 
 [project.optional-dependencies]
 diagnosis = ["langchain-openai", "langchain-core", "pydantic>=2"]   # VLM report
+dev = ["pytest"]                                                      # run the test suite
 tagger-dev = ["scipy", "pandas", "jupyter"]                          # retrain / evaluate the tagger, run the notebook
 
 [project.scripts]
@@ -26,3 +27,7 @@ include = ["visiondev*"]
 
 [tool.setuptools.package-data]
 visiondev = ["weights/*.pt", "knowledge/*.jsonl"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+filterwarnings = ["ignore::UserWarning", "ignore::DeprecationWarning"]

@@ -18,7 +18,7 @@ from collections import Counter, defaultdict
 from pathlib import Path
 from typing import Dict, List, Optional
 
-from ..config import CIFAR10_CLASSES, ANALYSIS_TYPES
+from ..config import CIFAR10_CLASSES, ANALYSIS_TYPES  # CIFAR10_CLASSES: legacy default for old summaries only
 
 
 # ── file discovery ─────────────────────────────────────────────────────────────
@@ -31,7 +31,7 @@ def find_latest_file(directory: Path, glob_pattern: str) -> Optional[Path]:
 
 def find_all_files(directory: Path, glob_pattern: str) -> List[Path]:
     """Return all files matching glob_pattern, sorted oldest→newest."""
-    return sorted(directory.glob(glob_pattern), key=lambda p: p.stat().st_mtime)
+    return sorted(directory.rglob(glob_pattern), key=lambda p: p.stat().st_mtime)
 
 
 # ── single-run loaders ─────────────────────────────────────────────────────────
@@ -60,7 +60,7 @@ def load_training_summary(log_path: Path) -> Dict:
             }
             for e in epochs
         ],
-        "dataset_classes": summary.get("dataset_info", {}).get("classes", CIFAR10_CLASSES),
+        "dataset_classes": summary.get("dataset_info", {}).get("classes", {}),
     }
 
 
@@ -70,6 +70,9 @@ def load_misclassified_stats(mc_path: Path) -> Dict:
         raw = json.load(f)
 
     samples = raw.get("misclassified_samples", [])
+    # class names come from the run itself; an unnamed class is shown as its id, never as a CIFAR-10 name
+    names = {int(k): v for k, v in (raw.get("classes") or {}).items()}
+    cname = lambda i: names.get(i, str(i))
     by_dist: Dict[str, List[Dict]] = defaultdict(list)
     for s in samples:
         dt = str(s.get("distortion_predicted") or "unknown")
@@ -89,21 +92,21 @@ def load_misclassified_stats(mc_path: Path) -> Dict:
         confs     = [s.get("distortion_confidence") or 0 for s in group]
         true_cnt  = Counter(s.get("true_label")      for s in group)
         pred_cnt  = Counter(s.get("predicted_label") for s in group)
-        epoch_cnt = Counter(s.get("epoch")           for s in group)
+        epoch_cnt = Counter(s.get("first_failed_epoch", s.get("epoch")) for s in group)   # epoch of FIRST failure
         pair_in_bucket = Counter((s.get("true_label"), s.get("predicted_label")) for s in group)
         stats["by_distortion"][dt] = {
             "top_pairs": [
-                (CIFAR10_CLASSES.get(t, str(t)), CIFAR10_CLASSES.get(p, str(p)), cnt)
+                (cname(t), cname(p), cnt)
                 for (t, p), cnt in pair_in_bucket.most_common(5)
             ],
             "count":           len(group),
             "avg_confidence":  round(sum(confs) / len(confs), 4) if confs else 0,
             "top_true_labels": [
-                (CIFAR10_CLASSES.get(lbl, str(lbl)), cnt)
+                (cname(lbl), cnt)
                 for lbl, cnt in true_cnt.most_common(5)
             ],
             "top_pred_labels": [
-                (CIFAR10_CLASSES.get(lbl, str(lbl)), cnt)
+                (cname(lbl), cnt)
                 for lbl, cnt in pred_cnt.most_common(5)
             ],
             "epoch_distribution": dict(sorted(epoch_cnt.items())),
@@ -114,8 +117,8 @@ def load_misclassified_stats(mc_path: Path) -> Dict:
     )
     stats["top_confusion_pairs"] = [
         {
-            "true":  CIFAR10_CLASSES.get(t, str(t)),
-            "pred":  CIFAR10_CLASSES.get(p, str(p)),
+            "true":  cname(t),
+            "pred":  cname(p),
             "count": cnt,
         }
         for (t, p), cnt in pair_cnt.most_common(20)
