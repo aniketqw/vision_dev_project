@@ -136,8 +136,9 @@ def _shape(m: nn.Module) -> str:
 def _loaders(cifar_root: str, augment=None, batch_size: int = 32, subset: int = None, persistent: bool = True):
     from torch.utils.data import DataLoader
     from torchvision import datasets, transforms
+    from .corruptions import train_augment
     norm = [transforms.ToTensor(), transforms.Normalize((0.5,) * 3, (0.5,) * 3)]
-    aug = [transforms.RandomCrop(32, padding=4), transforms.RandomHorizontalFlip()] if augment == "cropflip" else []
+    aug = train_augment(augment)
     train = datasets.CIFAR10(cifar_root, train=True, transform=transforms.Compose(aug + norm), download=True)
     test = datasets.CIFAR10(cifar_root, train=False, transform=transforms.Compose(norm), download=True)
     if subset:                                   # keep it a CIFAR10 object so .classes still works

@@ -65,8 +65,9 @@ def cifar_loaders(cifar_root: str, augment=None, batch_size: int = 32, seed: int
     """(train, dev, test) loaders. Augmentation applies to train only; dev and test are never augmented."""
     from torch.utils.data import DataLoader, Subset
     from torchvision import datasets, transforms
+    from .corruptions import train_augment
     norm = [transforms.ToTensor(), transforms.Normalize((0.5,) * 3, (0.5,) * 3)]
-    aug = [transforms.RandomCrop(32, padding=4), transforms.RandomHorizontalFlip()] if augment == "cropflip" else []
+    aug = train_augment(augment)
     tr_idx, dv_idx = dev_indices()
     full_aug = datasets.CIFAR10(cifar_root, train=True, transform=transforms.Compose(aug + norm), download=True)
     full_plain = datasets.CIFAR10(cifar_root, train=True, transform=transforms.Compose(norm), download=True)
