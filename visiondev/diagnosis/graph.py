@@ -47,6 +47,8 @@ from .tools import (
     get_epoch_trend,
     get_top_confusion_for_distortion,
     query_confusion_count,
+    check_claims,
+    CONTRADICTED,
 )
 from .embeddings import extract_embedding
 from .schemas import Turn2Analysis, get_turn2_parser
@@ -72,6 +74,7 @@ class AnalysisState:
     # populated by verify
     tool_results:     List[Dict]           = field(default_factory=list)
     rag_context:      str                  = ""
+    verdicts:         List[Dict]           = field(default_factory=list)   # typed: supported / contradicted / insufficient
     revision_needed:  bool                 = False
     revision_reason:  str                  = ""
 
@@ -181,6 +184,7 @@ def hypothesise_node(
 def verify_node(
     state:    AnalysisState,
     mc_stats: Dict,
+    epochs:   Optional[List[Dict]] = None,
 ) -> AnalysisState:
     """
     Verification node — calls stat tools to check whether the hypothesis
@@ -222,42 +226,20 @@ def verify_node(
     except Exception as e:
         results.append({"error": str(e)})
 
-    # Tool 4: if structured output has a root_cause referencing specific pair,
-    #         verify that pair's count
-    if state.structured_output and state.structured_output.root_cause:
-        rc_text = state.structured_output.root_cause.lower()
-        by_dist = mc_stats.get("by_distortion", {}).get(state.dist_type, {})
-        top_true  = [lbl for lbl, _ in by_dist.get("top_true_labels", [])]
-        top_pred  = [lbl for lbl, _ in by_dist.get("top_pred_labels", [])]
-        # try to find class names mentioned in root cause
-        for true_c in top_true[:3]:
-            for pred_c in top_pred[:3]:
-                if true_c.lower() in rc_text and pred_c.lower() in rc_text:
-                    try:
-                        r4 = query_confusion_count(true_c, pred_c, mc_stats)
-                        results.append(r4)
-                    except Exception:
-                        pass
-                    break
-
+    # Typed verdicts on the claims in the hypothesis (tools.check_claims). Every verdict goes back to the model.
+    so = state.structured_output
+    text = " ".join([getattr(so, "root_cause", ""), getattr(so, "shared_failure_pattern", ""),
+                     getattr(so, "what_misled_the_model", "")]) if so else state.hypothesis_text
+    state.verdicts = check_claims(text, state.dist_type, mc_stats, epochs)
+    results.extend(state.verdicts)
     state.tool_results = results
 
-    # Decide if revision is needed:
-    # Only request revision if this is the first pass (avoid infinite loops)
-    # and if the epoch trend shows a notable inconsistency
-    if state.iterations < AGENT_MAX_ITERATIONS:
-        for r in results:
-            interpretation = r.get("interpretation", "")
-            # If >70% early failures — strong signal the VLM should know about
-            if "never learned" in interpretation and state.iterations == 1:
-                state.revision_needed = True
-                state.revision_reason = interpretation
-                logger.info(
-                    f"  [graph:verify] Revision requested: {state.revision_reason[:80]}"
-                )
-                break
-    else:
-        state.revision_needed = False
+    # Revise once when a measured number CONTRADICTS the hypothesis; never loop past AGENT_MAX_ITERATIONS.
+    contradicted = [v for v in state.verdicts if v["verdict"] == CONTRADICTED]
+    state.revision_needed = bool(contradicted) and state.iterations < AGENT_MAX_ITERATIONS
+    state.revision_reason = " ".join(v["interpretation"] for v in contradicted) if state.revision_needed else ""
+    if state.revision_needed:
+        logger.info(f"  [graph:verify] Revision requested: {state.revision_reason[:100]}")
 
     return state
 
@@ -348,7 +330,7 @@ class CompiledGraph:
         return state
 
 
-def build_graph(llm, rag_store, mc_stats: Dict) -> CompiledGraph:
+def build_graph(llm, rag_store, mc_stats: Dict, training_epochs: Optional[List[Dict]] = None) -> CompiledGraph:
     """
     Construct and compile the analysis graph for one distortion type.
 
@@ -365,7 +347,7 @@ def build_graph(llm, rag_store, mc_stats: Dict) -> CompiledGraph:
     nodes = {
         "observe":     lambda s: observe_node(s, llm, str_parser),
         "hypothesise": lambda s: hypothesise_node(s, llm, str_parser, rag_store),
-        "verify":      lambda s: verify_node(s, mc_stats),
+        "verify":      lambda s: verify_node(s, mc_stats, training_epochs),
         "conclude":    lambda s: conclude_node(s),
     }
     edges = {

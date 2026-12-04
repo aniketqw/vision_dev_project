@@ -242,7 +242,7 @@ _SECTION_DISPLAY = [
     ("typical_vs_outlier",     "⭕↔⚠️  Typical vs Outlier"),
     ("what_misled_the_model",  "❌ What Misled the Model"),
     ("confidence_assessment",  "📊 Confidence Assessment"),
-    ("root_cause",             "🎯 Root Cause"),
+    ("root_cause",             "🎯 Hypothesis (stated cause, not causally tested)"),
     ("rag_novel_pattern",      "🗃️  RAG — Novel vs Known Pattern"),
 ]
 
@@ -420,6 +420,8 @@ def render_report(
             lines += ["#### 🔧 Verification Tool Results", ""]
             for tr in state.tool_results:
                 interp = tr.get("interpretation") or tr.get("error", str(tr))
+                if tr.get("verdict") == "contradicted":
+                    interp = "**" + interp + "**"
                 lines.append(f"> • {interp}")
             if state.revision_needed:
                 lines.append(

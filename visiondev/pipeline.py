@@ -78,7 +78,7 @@ def diagnose(run_dir: Union[str, Path], config: Optional[DiagnosisConfig] = None
     if cfg.use_vlm:
         if wait_for_server(cfg.vlm_port, timeout=cfg.server_timeout, poll_interval=5):
             llm = build_llm(cfg.vlm_model, cfg.vlm_port)
-            graph = build_graph(llm, rag_store, mc_stats)
+            graph = build_graph(llm, rag_store, mc_stats, training.get("epochs"))
         else:
             logger.warning("No VLM server answered; writing a statistics-only report.")
 

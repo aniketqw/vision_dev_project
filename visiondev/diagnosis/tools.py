@@ -17,7 +17,8 @@ get_top_confusion_for_distortion(dist_type, mc_stats, n) → Dict
 TOOL_REGISTRY                                            → Dict[str, callable]
 """
 
-from typing import Dict
+import re
+from typing import Dict, List
 
 
 # ── individual tools ───────────────────────────────────────────────────────────
@@ -161,6 +162,66 @@ def get_top_confusion_for_distortion(
     }
 
 
+# ── typed verification of the VLM claims ──────────────────────────────────────────
+
+SUPPORTED, CONTRADICTED, INSUFFICIENT = "supported", "contradicted", "insufficient"
+_DISTORTION_WORDS = {"blur": r"blur", "noise": r"noise|noisy|grain", "pixelate": r"pixelat|low[- ]res",
+                     "jpeg": r"jpeg|compression|block(?:ing)? artifact"}
+_UNDERTRAIN = (r"under[- ]?train|under[- ]?fit|not (?:yet )?converge|still (?:improving|learning)|more epochs"
+               r"|train(?:ed|ing)? (?:longer|more)")
+
+
+def _verdict(claim: str, verdict: str, evidence: str) -> Dict:
+    return {"claim": claim, "verdict": verdict, "evidence": evidence,
+            "interpretation": f"{verdict.upper()}: {claim}. {evidence}"}
+
+
+def check_claims(text: str, dist_type: str, mc_stats: Dict, epochs: List[Dict] = None) -> List[Dict]:
+    """Check the checkable claims in a VLM hypothesis against measured numbers.
+
+    Each verdict is `supported`, `contradicted` or `insufficient` (no measurement can decide it). A hypothesis
+    with no checkable claim gets one `insufficient` verdict: absence of a check is never reported as support.
+    Checks: (1) the bucket's own distortion named as a cause -> its share of all failures; (2) under-training ->
+    the accuracy curve; (3) a named confusion pair -> its rank among the measured pairs.
+    """
+    text_l, out = (text or "").lower(), []
+    n_all = mc_stats.get("n_misclassified") or 0
+    pat = _DISTORTION_WORDS.get(dist_type)
+    if pat and re.search(pat, text_l):
+        info = mc_stats.get("by_distortion", {}).get(dist_type, {})
+        share = (info.get("count", 0) / n_all) if n_all else 0.0
+        claim = f"{dist_type} is a cause of these failures"
+        ev = f"the tagger found {dist_type} in {share:.1%} of all failures ({info.get('count', 0)} of {n_all}); "
+        if share >= 0.10:
+            out.append(_verdict(claim, SUPPORTED, ev + "a substantial share."))
+        elif share < 0.05:
+            out.append(_verdict(claim, CONTRADICTED, ev + "too small a share to explain the failures."))
+        else:
+            out.append(_verdict(claim, INSUFFICIENT, ev + "between 5% and 10%: not decisive."))
+    if re.search(_UNDERTRAIN, text_l):
+        acc = [e["accuracy"] for e in (epochs or []) if e.get("accuracy") is not None]
+        claim = "the model is under-trained"
+        if len(acc) < 2:
+            out.append(_verdict(claim, INSUFFICIENT, "fewer than 2 epochs of accuracy: no curve to judge."))
+        else:
+            gain = acc[-1] - acc[-2]
+            ev = f"accuracy changed {gain * 100:+.2f} points in the last epoch ({acc[-2]:.1%} -> {acc[-1]:.1%}); "
+            if gain >= 0.01:
+                out.append(_verdict(claim, SUPPORTED, ev + "still rising."))
+            elif gain < 0.003:
+                out.append(_verdict(claim, CONTRADICTED, ev + "already flat."))
+            else:
+                out.append(_verdict(claim, INSUFFICIENT, ev + "between flat and rising."))
+    named = lambda c: re.search(r"\b" + re.escape(str(c).lower()) + r"s?\b", text_l)
+    for rank, pr in enumerate(mc_stats.get("top_confusion_pairs", []), 1):
+        if str(pr["true"]) != str(pr["pred"]) and named(pr["true"]) and named(pr["pred"]):
+            out.append(_verdict(f"{pr['true']} is confused with {pr['pred']}", SUPPORTED if rank <= 5 else INSUFFICIENT,
+                                f"{pr['count']} images, rank #{rank} of the measured pairs."))
+            break
+    return out or [_verdict("no checkable claim", INSUFFICIENT,
+                            "the hypothesis names no distortion, training-curve or class pair that a number can decide.")]
+
+
 # ── tool registry ──────────────────────────────────────────────────────────────
 
 TOOL_REGISTRY = {
@@ -168,4 +229,5 @@ TOOL_REGISTRY = {
     "get_epoch_trend":                 get_epoch_trend,
     "get_distortion_stats":            get_distortion_stats,
     "get_top_confusion_for_distortion": get_top_confusion_for_distortion,
+    "check_claims":                    check_claims,
 }
