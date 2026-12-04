@@ -55,7 +55,7 @@ trainer.fit(model, train_loader, val_loader)      # your model, your data
                                    ▼
                   report.md, recommendations.json     ◄── the deliverable
                                    │
-                                   ▼   visiondev improve <run_dir>
+                                   ▼   visiondev propose / approve / improve
  STAGE 5  APPLY + MEASURE                     visiondev/improve.py
  ┌────────────────────────────────────────────────────────────────────────────────────┐
  │ works on ANY CNN built from torch modules (--model file.py:Class)                   │
@@ -128,12 +128,27 @@ visiondev diagnose <run_dir> --no-vlm                    # statistics only, no V
 visiondev diagnose <run_dir> --rag                       # also retrieve fix cards
 visiondev diagnose <run_dir> --memory                    # cross-run failure memory (needs several runs)
 visiondev demo --model examples/cifar10_vgg_style.py:VGGStyleCNN   # train, diagnose, improve, demo.html
-visiondev improve  <run_dir> --model examples/cifar10_simplecnn.py:SimpleCNN --cifar-root ./data   # your CNN, any CNN
+visiondev propose  <run_dir>                              # an experiment proposal from the SELECTED recommendations (one action)
+visiondev approve  <run_dir>/experiments/proposal_<id>.json   # approval is bound to the proposal's hash; editing it voids it
+visiondev improve  <run_dir> --proposal <proposal.json> --model examples/cifar10_simplecnn.py:SimpleCNN --cifar-root ./data
+visiondev accept   <run_dir> --proposal-id <id>           # keep the improved model; `rollback` restores the hashed baseline
 visiondev-ollama-proxy --upstream http://localhost:11434 --model qwen2.5vl:7b   # Ollama behind /v1
 ```
 
 If no VLM endpoint answers, the report is still written with statistics only. If the report step fails inside
 training, the logs are already saved and `visiondev diagnose <run_dir>` re-runs it.
+
+### What is run, and what is recorded
+
+`improve` runs **only an approved proposal, and exactly its action ids**. The proposal is built from the
+recommendations the report selected (not from every retrieved candidate card), holds one action by default
+(`--bundle` allows several and records it as a bundle), and its id is the sha256 of its content. Approval binds to that
+hash, so any edit voids it, and an unapproved proposal starts zero training jobs. `demo --yes` approves
+automatically and the record says so. Each run folder carries `run_manifest.json` (run id, evaluated epoch, checkpoint
+sha256, class map, seed, code version), `model_final.pt`, the raw logits and labels of the final validation pass, and
+`experiments/history.jsonl` (completed, failed, rejected, accepted and rolled-back experiments). The diagnosis reads
+the **final model's** errors (`misclassified_*.json`); every error from every epoch is kept separately in
+`failure_history_*.json`.
 
 ## Improve your own CNN
 
@@ -187,6 +202,10 @@ cards (training length, capacity, label audit).
 
 ## Known limits
 
+- The verification step checks only claims a number can decide: a named distortion against its share of the failures,
+  an under-training claim against the accuracy curve, a named class pair against the measured pairs. Each gets a typed
+  verdict (supported, contradicted, insufficient); a contradicted claim triggers one revision. "Insufficient" is
+  common, and the report calls the VLM's stated cause a hypothesis, not a measured cause.
 - The VLM (Qwen2.5-VL 7B) gives generic root causes for the `none` bucket, and sometimes names the object class
   although the prompt says not to. The failure statistics and the retrieved cards carry more information than its text.
 - Card ranking uses tag, evidence level, word overlap and training-curve signals, not embeddings. The VLM's own choice
