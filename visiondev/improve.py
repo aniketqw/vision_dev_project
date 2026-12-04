@@ -30,6 +30,7 @@ from typing import Callable, Dict, List, Tuple
 import torch
 import torch.nn as nn
 
+from .diagnosis.fixkb import load_cards
 from .log import logger
 
 BASE = {"epochs": 3, "cosine": False, "label_smoothing": 0.0, "augment": None, "batchnorm": False, "width": 1.0}
@@ -208,40 +209,47 @@ def load_model_factory(spec: str) -> Callable[[], nn.Module]:
     return getattr(module, cls)
 
 
-def _collect(run_dir: Path) -> List[Dict]:
-    rec = json.loads((run_dir / "recommendations.json").read_text(encoding="utf-8"))
-    cards, seen = [], set()
-    for cs in rec.get("fix_cards", {}).values():
-        for c in cs:
-            if c["id"] not in seen and c.get("apply"):
-                seen.add(c["id"])
-                cards.append(c)
-    return cards
-
-
 def improve(run_dir: Path, model_factory: Callable[[], nn.Module], cifar_root: str, seed: int = 0,
-            baseline_result: Dict = None, ablation: bool = True, quick: bool = False) -> Path:
-    """Apply the retrieved cards and compare. `baseline_result` (from an earlier training of the original model,
+            baseline_result: Dict = None, ablation: bool = True, quick: bool = False, proposal=None) -> Path:
+    """Run an APPROVED experiment proposal and compare with the baseline. `proposal` is a proposal dict or the path
+    of its JSON (see visiondev.records); it must carry an approval of exactly its current content, and exactly its
+    action ids are executed, nothing else. Rejections and failures are recorded in experiments/history.jsonl. `baseline_result` (from an earlier training of the original model,
     with epoch_accuracy, per_class, confusion, params) saves retraining it. `ablation` also trains the ORIGINAL
     architecture with the improved recipe, to separate the recipe's gain from the architecture's. `quick` trains
     on 10,000 images for 2 / 6 epochs (a demo run, not a result)."""
+    from . import records
     run_dir = Path(run_dir)
-    cards = _collect(run_dir)
-    if not cards:
-        raise SystemExit("No applicable cards in recommendations.json. Run `visiondev diagnose --rag` first.")
-    cfg = dict(BASE)
-    for c in cards:
-        unknown = set(c["apply"]) - set(BASE)
-        if unknown:
-            raise SystemExit(f"Card {c['id']} has unknown change(s) {sorted(unknown)}: recommendations.json is from an "
-                             "older version. Re-run `visiondev diagnose <run_dir> --rag`.")
-        cfg.update(c["apply"])
+    if proposal is None:
+        raise SystemExit("improve needs an approved proposal: `visiondev propose <run_dir>`, then `visiondev approve <file>`, "
+                         "then `visiondev improve <run_dir> --proposal <file> --model ...`")
+    if not isinstance(proposal, dict):
+        proposal = records.load_proposal(proposal)
+    try:
+        records.require_approved(proposal)
+        cfg, executed_ids = records.config_for(proposal, BASE)
+    except records.NotApproved as exc:
+        raise SystemExit(f"Refusing to run: {exc}")
+    kb = {c["id"]: c for c in load_cards()}
+    cards = [{**kb.get(i, {"id": i, "evidence_level": "?", "fix": ""}), "apply": proposal["content"]["actions"][i]}
+             for i in executed_ids]
     base_epochs = BASE["epochs"]
     subset = None
     if quick:
         base_epochs, cfg["epochs"], subset = 2, min(cfg["epochs"], 6), 10000
     logger.info("Applying cards: " + ", ".join(c["id"] for c in cards))
 
+    try:
+        return _run_approved(run_dir, model_factory, cifar_root, seed, baseline_result, ablation, quick, proposal,
+                             cfg, cards, executed_ids, base_epochs, subset)
+    except Exception as exc:
+        records.append_history(run_dir, {"proposal_id": proposal["proposal_id"], "status": "failed",
+                                         "executed_action_ids": executed_ids, "error": f"{type(exc).__name__}: {exc}"})
+        raise
+
+
+def _run_approved(run_dir, model_factory, cifar_root, seed, baseline_result, ablation, quick, proposal, cfg, cards,
+                  executed_ids, base_epochs, subset) -> Path:
+    from . import records
     torch.manual_seed(seed)
     baseline = model_factory()
     improved, notes = improve_architecture(baseline, width=cfg["width"], batchnorm=cfg["batchnorm"])
@@ -269,7 +277,12 @@ def improve(run_dir: Path, model_factory: Callable[[], nn.Module], cifar_root: s
     torch.save(improved.cpu().state_dict(), run_dir / "improved_model.pt")
     (run_dir / "improvement.json").write_text(json.dumps(
         {"config": cfg, "notes": notes, "baseline": res_b, "recipe_only": res_r, "improved": res_i, "seed": seed,
-         "quick": quick, "baseline_epochs": len(res_b["epoch_accuracy"])}, indent=1), encoding="utf-8")
+         "quick": quick, "baseline_epochs": len(res_b["epoch_accuracy"]), "proposal_id": proposal["proposal_id"],
+         "approved_action_ids": proposal["content"]["action_ids"], "executed_action_ids": executed_ids,
+         "bundle": proposal["content"]["bundle"], "approval": proposal["approval"]}, indent=1), encoding="utf-8")
+    records.append_history(run_dir, {"proposal_id": proposal["proposal_id"], "status": "completed",
+                                     "executed_action_ids": executed_ids, "baseline_accuracy": res_b["accuracy"],
+                                     "improved_accuracy": res_i["accuracy"], "seed": seed, "quick": quick})
     out = run_dir / "improvement.md"
     out.write_text(_render(model_factory.__name__, cards, cfg, notes, arch_before, arch_after, res_b, res_i, seed,
                            res_r, quick), encoding="utf-8")

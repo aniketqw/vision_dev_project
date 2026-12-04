@@ -16,9 +16,11 @@ The model may be a plain nn.Module or a LightningModule. A plain module is wrapp
 module (cross-entropy, Adam) so the callback can watch it. If no VLM answers, the report is statistics only.
 """
 import base64
+import getpass
 import html
 import json
 import socket
+import sys
 import time
 import webbrowser
 from datetime import datetime
@@ -73,8 +75,10 @@ def _as_lightning(model: nn.Module):
 
 
 def run_demo(model_spec, cifar_root="./data", epochs=3, run_dir=None, port=8000, vlm_model=None, seed=0,
-             open_browser=True, quick=False, ablation=True):
+             open_browser=True, quick=False, ablation=True, yes=False):
     import pytorch_lightning as pl
+
+    from . import records
 
     from .callback import DebugLogger
     from .config import DEFAULT_MODEL
@@ -121,7 +125,21 @@ def run_demo(model_spec, cifar_root="./data", epochs=3, run_dir=None, port=8000,
     show(2)
 
     _step(3, "IMPROVE: apply the retrieved cards to YOUR architecture, train, compare")
-    improve(run, factory, cifar_root, seed, baseline_result=base, ablation=ablation, quick=quick)
+    prop = records.make_proposal(run, bundle=True)        # the SELECTED recommendations, as one recorded bundle
+    path = records.save_proposal(run, prop)
+    print(f" proposal {prop['proposal_id'][:12]}: actions {prop['content']['action_ids']}")
+    print(f"   changes: {prop['content']['changes']}   (bundle of {len(prop['content']['action_ids'])}: effects are not separated here, see the ablation)")
+    if yes:
+        prop = records.approve(prop, getpass.getuser(), auto=True)
+        print(" approved automatically (--yes), recorded as such")
+    elif sys.stdin.isatty() and input(" approve and run this experiment? [y/N] ").strip().lower() == "y":
+        prop = records.approve(prop, getpass.getuser())
+    else:
+        records.reject(run, prop, "not approved at the demo prompt")
+        raise SystemExit(f"Not approved, nothing was trained. Proposal: {path}. Re-run with --yes to approve automatically.")
+    path.write_text(json.dumps(prop, indent=1), encoding="utf-8")
+    ctx["proposal"] = prop
+    improve(run, factory, cifar_root, seed, baseline_result=base, ablation=ablation, quick=quick, proposal=prop)
     ctx["imp"] = json.loads((run / "improvement.json").read_text())
     show(3)
 
