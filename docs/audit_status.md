@@ -17,4 +17,4 @@ Findings of the external audit (snapshot of 2026-12-01), the fix, and the test t
 
 The numbers in `paper/main.tex` now come from `results/e1_attribution`, `e2_repair`, `e3_policy`, `e4_table`, `e4_summary` and `e5_tagger`, produced under the dev/test protocol. Older results (`results/improvement`, `results/rag`, `results/diagnosis_reports`) predate the fixes (old collector, test-set feedback) and are kept for the record only.
 
-Open items: GitHub CI has not been confirmed green; tagger weights are an LFS pointer in git and need a release asset for a plain clone; E3/E4 are one run per case on six constructed cases.
+Open items: GitHub CI (CPU tests) passes on every push to this branch; tagger weights are an LFS pointer in git and need a release asset for a plain clone; E3/E4 are one run per case on six constructed cases.
