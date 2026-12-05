@@ -49,3 +49,35 @@ cards) x 3 seeds, SimpleCNN, each case with its injected fault (scripts/make_cas
   (selected action first, then the remaining retrieved cards, then the rest of the library). Baseline order = the fixed
   sweep crop-flip, label smoothing, train longer + cosine, BatchNorm + wider, blur, noise, JPEG, pixelate.
   N = runs until the seed-mean dev gain reaches the target; budget 8; not reaching it is counted as failed.
+
+# Addendum 2 (written 2026-12-06, before any run below): strengthening the weak results
+The first round left four weaknesses: E3/E4 had one run on six cases and no intervals; the blur repair cost 2.8-3.8 clean
+points (E2 criterion missed); everything was CIFAR-10; the VLM was not better than rules. Nothing below changes the E1-E5
+thresholds above, which stay as reported. Everything here is a new, separately labelled experiment.
+
+## E3b/E4b: the same questions with intervals
+- Cases: 6 fault types x 3 instances = 18 cases. Instance 0 is the existing case. Instances 1 and 2 use training seed r, a
+  different training subset (offset r x n in the 45k train split) and, for label noise, a different flipped set.
+- Outcome table: 18 cases x (baseline + 8 executable cards) x 3 seeds = 486 runs, same recipe, SimpleCNN, same dev scoring
+  as the first table. Instance 0 reuses the first table unchanged.
+- Policies: rules (deterministic), VLM (Qwen2.5-VL 7B, 3 independent runs per case at temperature 0.5; the single
+  temperature-0.1 runs from E3 are kept as supplementary), fixed recipe (crop-flip). VLM numbers are the mean over its 3 runs.
+- Primary E3b statistic: mean over cases of (VLM first-choice gain - rules first-choice gain), 95% bootstrap CI over cases
+  (10,000 resamples). "VLM better than rules" is claimed only if the CI lies above 0; "not distinguishable" if it spans 0;
+  "worse" if below. Same for rules vs fixed and VLM vs fixed. Also reported: how often VLM differs from rules.
+- Primary E4b statistic: reduction = 100 x (N_sweep - N_copilot)/N_sweep summed over the 18 cases, bootstrap CI over cases,
+  target +2.0 dev points, budget 8, as before. The 30% target is a target, not a result; it counts as met only if the
+  point estimate reaches 30% and the CI lower bound is above 0.
+
+## E2b: a blur repair with a smaller clean cost
+Same scenario, metric and 21,000-prediction evaluation as E2, SimpleCNN, 3 seeds. The E2 repair is blur applied with p=0.5
+at severity 1-5. New arms, each trained from the same baseline recipe: (m1) p=0.25, severity 1-5; (m2) p=0.5, severity 1-3;
+(m3) p=0.25, severity 1-3. The arm is chosen on the dev set only (highest dev gain on the blurred dev set subject to a clean dev loss
+<= 0.5), test is scored once for the chosen arm. Success = at least +10.0 points on the blurred test set and at most 0.5 point loss on
+clean test images, paired seeds. If no arm meets the clean-loss condition on dev, E2b is reported as "no arm qualified" and
+the paper states that the cost is not removed by lowering the dose. This is a post-hoc response to the E2 miss, which the paper says.
+
+## E6: does the attribution hold on a second dataset
+CIFAR-100 (100 classes, 45k/5k/10k split with the same split-seed rule), SimpleCNN, the six E1 arms, 3 seeds = 18 runs. Hypothesis
+(from E1): duration is the largest single step; BatchNorm is positive; widening alone is small. Reported as holds / does not hold
+per step with the paired seed differences. Test set scored once. This also checks that the class map comes from the run, not from CIFAR-10.
