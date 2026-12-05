@@ -1,0 +1,31 @@
+{
+ "model": "simplecnn",
+ "arm": "m1_p25_s5",
+ "seed": 0,
+ "kind": "blur",
+ "n_source": 1000,
+ "source": "trained here",
+ "accuracy": {
+  "clean": 0.778,
+  "blur1": 0.769,
+  "blur2": 0.75,
+  "blur3": 0.727,
+  "blur4": 0.665,
+  "blur5": 0.62,
+  "noise1": 0.735,
+  "noise2": 0.66,
+  "noise3": 0.53,
+  "noise4": 0.375,
+  "noise5": 0.251,
+  "pixelate1": 0.747,
+  "pixelate2": 0.722,
+  "pixelate3": 0.699,
+  "pixelate4": 0.629,
+  "pixelate5": 0.533,
+  "jpeg1": 0.739,
+  "jpeg2": 0.726,
+  "jpeg3": 0.732,
+  "jpeg4": 0.69,
+  "jpeg5": 0.642
+ }
+}

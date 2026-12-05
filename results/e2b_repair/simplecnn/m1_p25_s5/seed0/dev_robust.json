@@ -1,0 +1,25 @@
+{
+ "accuracy": {
+  "clean": 0.76,
+  "blur1": 0.757,
+  "blur2": 0.743,
+  "blur3": 0.724,
+  "blur4": 0.674,
+  "blur5": 0.616,
+  "noise1": 0.745,
+  "noise2": 0.642,
+  "noise3": 0.534,
+  "noise4": 0.368,
+  "noise5": 0.24,
+  "pixelate1": 0.74,
+  "pixelate2": 0.717,
+  "pixelate3": 0.694,
+  "pixelate4": 0.627,
+  "pixelate5": 0.548,
+  "jpeg1": 0.739,
+  "jpeg2": 0.731,
+  "jpeg3": 0.718,
+  "jpeg4": 0.682,
+  "jpeg5": 0.634
+ }
+}
