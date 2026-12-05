@@ -12,23 +12,26 @@ from ..log import logger
 
 def wait_for_server(port: int, timeout: int = 300, poll_interval: int = 5) -> bool:
     """
-    Poll http://localhost:{port}/health until HTTP 200 or timeout.
+    Poll http://localhost:{port}/health (vLLM) or /v1/models (any OpenAI-compatible server, e.g. Ollama) until HTTP 200.
     Prints a live countdown. Returns True if ready, False if timed out.
     """
-    url      = f"http://localhost:{port}/health"
+    urls     = [f"http://localhost:{port}/health", f"http://localhost:{port}/v1/models"]
     deadline = time.time() + timeout
     attempt  = 0
 
     print(f"\n⏳ Waiting for vLLM server on port {port} (timeout={timeout}s)…")
     while time.time() < deadline:
         attempt += 1
-        try:
-            with urllib.request.urlopen(url, timeout=3) as resp:
-                if resp.status == 200:
-                    print(f"✅ Server ready (after ~{attempt * poll_interval}s)\n")
-                    logger.info("vLLM server is ready.")
-                    return True
-        except Exception:
+        for url in urls:
+            try:
+                with urllib.request.urlopen(url, timeout=3) as resp:
+                    if resp.status == 200:
+                        print(f"✅ Server ready (after ~{attempt * poll_interval}s)\n")
+                        logger.info("LLM server is ready.")
+                        return True
+            except Exception:
+                pass
+        else:
             remaining = int(deadline - time.time())
             print(
                 f"   not ready yet — retrying in {poll_interval}s "
