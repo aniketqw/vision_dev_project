@@ -53,6 +53,8 @@ def build_llm(
         openai_api_base=f"http://localhost:{port}/v1",
         temperature=LLM_TEMPERATURE,
         max_tokens=LLM_MAX_TOKENS,
+        request_timeout=300,   # a stalled endpoint must fail and fall back, not hang the run
+        max_retries=2,
     )
 
 
@@ -67,6 +69,8 @@ def build_rec_llm(
         openai_api_base=f"http://localhost:{port}/v1",
         temperature=LLM_TEMPERATURE,
         max_tokens=LLM_MAX_TOKENS_REC,
+        request_timeout=300,
+        max_retries=2,
     )
 
 
