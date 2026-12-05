@@ -14,17 +14,17 @@ from ..config import TAGS as FAULTS  # class ids: 0 blur, 1 noise, 2 pixelate, 3
 ORDER = ["pixelate", "blur", "noise", "jpeg"]  # canonical application order when faults are stacked
 
 
-def apply_fault(roi, kind, rng):
-    """roi: HxWx3 uint8 (RGB). Returns a distorted copy."""
+def apply_fault(roi, kind, rng, scale=1):
+    """roi: HxWx3 uint8 (RGB). Returns a distorted copy. `scale` = image side / 32 (spatial faults grow with it)."""
     if kind == "blur":
-        sigma = rng.uniform(0.6, 2.5)
+        sigma = rng.uniform(0.6, 2.5) * scale
         k = max(3, int(2 * round(3 * sigma) + 1))
         return cv2.GaussianBlur(roi, (k, k), sigma)
     if kind == "noise":
         s = rng.uniform(8, 50)  # std on the 0-255 scale
         return np.clip(roi.astype(np.float32) + rng.normal(0, s, roi.shape), 0, 255).astype(np.uint8)
     if kind == "pixelate":
-        f = int(rng.integers(2, 5))
+        f = int(rng.integers(2, 5)) * scale
         h, w = roi.shape[:2]
         small = cv2.resize(roi, (max(2, w // f), max(2, h // f)), interpolation=cv2.INTER_LINEAR)
         return cv2.resize(small, (w, h), interpolation=cv2.INTER_NEAREST)
@@ -38,6 +38,7 @@ def apply_fault(roi, kind, rng):
 def make_sample(img, rng, p_clean=0.25):
     """img: 32x32x3 uint8 RGB. Returns (distorted_img, labels) with labels = [(cls, cx, cy, w, h)] normalised."""
     H, W = img.shape[:2]
+    scale = max(1, H // 32)
     out = img.copy()
     if rng.random() < p_clean:
         return out, []
@@ -49,9 +50,9 @@ def make_sample(img, rng, p_clean=0.25):
         if rng.random() < 0.5:  # global fault
             x0, y0, x1, y1 = 0, 0, W, H
         else:  # local patch
-            bw, bh = int(rng.integers(12, 29)), int(rng.integers(12, 29))
+            bw, bh = int(rng.integers(12 * scale, 29 * scale)), int(rng.integers(12 * scale, 29 * scale))
             x0, y0 = int(rng.integers(0, W - bw + 1)), int(rng.integers(0, H - bh + 1))
             x1, y1 = x0 + bw, y0 + bh
-        out[y0:y1, x0:x1] = apply_fault(out[y0:y1, x0:x1], kind, rng)
+        out[y0:y1, x0:x1] = apply_fault(out[y0:y1, x0:x1], kind, rng, scale)
         labels.append((FAULTS.index(kind), (x0 + x1) / 2 / W, (y0 + y1) / 2 / H, (x1 - x0) / W, (y1 - y0) / H))
     return out, labels
