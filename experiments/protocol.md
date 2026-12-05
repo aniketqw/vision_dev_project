@@ -81,3 +81,44 @@ the paper states that the cost is not removed by lowering the dose. This is a po
 CIFAR-100 (100 classes, 45k/5k/10k split with the same split-seed rule), SimpleCNN, the six E1 arms, 3 seeds = 18 runs. Hypothesis
 (from E1): duration is the largest single step; BatchNorm is positive; widening alone is small. Reported as holds / does not hold
 per step with the paired seed differences. Test set scored once. This also checks that the class map comes from the run, not from CIFAR-10.
+
+# Addendum 3 (written 2026-12-06, before any run below): a higher-resolution dataset and faults the VLM can see
+Motivation: at 32x32 a VLM sees little, and for blur, noise, JPEG and undertraining the tag or the training curve already
+decide the card, so rules and VLM agree (E3: VLM - rules not distinguishable). This addendum tests the VLM where pictures
+are legible and where the cause is visible but not tagged.
+
+## Data and model
+- Imagenette (fast.ai, 10 ImageNet classes), 160 px release, resized so the short side is 128 and centre-cropped to 128x128.
+  Train 9,469 images -> 8,469 train / 1,000 dev (fixed seed 1234, hashed). The official 3,925-image validation set is the TEST
+  set, scored once per run. Models are trained from scratch (no pretrained weights).
+- Model: SmallCNN-128, four 3x3 convolutions (32-64-128-256) with max-pooling, global average pooling, two linear layers,
+  no BatchNorm, so the architecture cards remain applicable. Adam 1e-3, batch 64. Baseline recipe is 12 epochs, constant LR.
+
+## Cases (9 fault types x 2 instances = 18; instance r uses seed r, training subset offset, different flips/patch assignment)
+undertrained (3 epochs); overfit (1,500 images, 25 epochs); label_noise (30% labels replaced); blur, noise, jpeg (trained clean,
+dev set corrupted at severity 3, severities scaled to 128 px); and three visual faults the tagger does not know:
+patch (class-correlated coloured 24x24 square in the TRAINING images only; the dev images carry a random class's colour),
+dark (dev images darkened, brightness x0.35), cast (dev images with a colour cast, channel gains 0.7/0.9/1.3).
+Each case's dev set is its own shifted dev set; the test set is scored once for every run.
+
+## Library and arms
+The eight cards of the first rounds plus three new executable cards: random erasing (patch), brightness/contrast jitter
+(dark), colour jitter with random grayscale (cast). Arms = baseline + 11 cards (the BatchNorm/widening card is kept; on this
+architecture it is applicable). 2 seeds per arm, 18 cases x 12 arms x 2 seeds = 432 runs.
+
+## Hypotheses (H1 is the primary one)
+H1: on the three visual-fault types (6 cases) the VLM first-choice gain exceeds the rule first-choice gain: paired mean difference with a
+95% bootstrap CI over cases above 0. H2: on the corruption, undertrained, overfit and label-noise cases (12 cases) the VLM is not
+distinguishable from rules. Overall (18 cases) and by fault type are also reported. Rules = the deterministic ranking with no
+model call, exactly as in E3 (it does not use image content). The VLM is Qwen2.5-VL 7B, 3 runs per case at temperature 0.5, mean of the three.
+Because the visual faults and their cards were written by us after the CIFAR result, the corruption cases are kept in the same
+comparison, the card text is written in the same neutral style as the existing cards, and a rule policy that DOES read the
+batch input statistics is added as a stronger baseline ("rules+stats": dark and cast are visible in the logged input mean).
+Efficiency (E4): target +2.0 dev points; budget = 11 (the library). Primary sweep order: crop-flip, label smoothing,
+train longer + cosine, BatchNorm + wider, erasing, brightness, colour jitter, blur, noise, JPEG, pixelate; secondary: the mean of
+1,000 random sweep orders (so the result does not depend on where the new cards sit). Reduction with a bootstrap CI over cases.
+
+## Tagger at this resolution
+The 32 px tagger is not applicable. A YOLO11n tagger (same architecture and recipe, faults scaled to 128 px, imgsz 128) is trained
+from Imagenette TRAIN images only and checked on held-out validation-set images (precision/recall, clean specificity). If it cannot be
+trained, the three corruption fault types are dropped from this addendum and that is reported.
