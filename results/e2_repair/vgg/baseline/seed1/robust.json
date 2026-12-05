@@ -1,0 +1,31 @@
+{
+ "model": "vgg",
+ "arm": "baseline",
+ "seed": 1,
+ "kind": "blur",
+ "n_source": 1000,
+ "source": "reused E1 results/e1_attribution/vgg/a2_orig_15ep_cosine/seed1/model.pt",
+ "accuracy": {
+  "clean": 0.735,
+  "blur1": 0.686,
+  "blur2": 0.528,
+  "blur3": 0.352,
+  "blur4": 0.231,
+  "blur5": 0.224,
+  "noise1": 0.658,
+  "noise2": 0.492,
+  "noise3": 0.356,
+  "noise4": 0.255,
+  "noise5": 0.185,
+  "pixelate1": 0.635,
+  "pixelate2": 0.544,
+  "pixelate3": 0.431,
+  "pixelate4": 0.347,
+  "pixelate5": 0.295,
+  "jpeg1": 0.676,
+  "jpeg2": 0.661,
+  "jpeg3": 0.626,
+  "jpeg4": 0.557,
+  "jpeg5": 0.465
+ }
+}

@@ -1,0 +1,31 @@
+{
+ "model": "simplecnn",
+ "arm": "baseline",
+ "seed": 1,
+ "kind": "blur",
+ "n_source": 1000,
+ "source": "reused E1 results/e1_attribution/simplecnn/a2_orig_15ep_cosine/seed1/model.pt",
+ "accuracy": {
+  "clean": 0.799,
+  "blur1": 0.773,
+  "blur2": 0.649,
+  "blur3": 0.497,
+  "blur4": 0.294,
+  "blur5": 0.254,
+  "noise1": 0.744,
+  "noise2": 0.599,
+  "noise3": 0.448,
+  "noise4": 0.296,
+  "noise5": 0.244,
+  "pixelate1": 0.726,
+  "pixelate2": 0.682,
+  "pixelate3": 0.61,
+  "pixelate4": 0.497,
+  "pixelate5": 0.398,
+  "jpeg1": 0.761,
+  "jpeg2": 0.736,
+  "jpeg3": 0.716,
+  "jpeg4": 0.657,
+  "jpeg5": 0.577
+ }
+}

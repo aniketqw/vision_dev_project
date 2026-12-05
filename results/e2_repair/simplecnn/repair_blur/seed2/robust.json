@@ -1,0 +1,31 @@
+{
+ "model": "simplecnn",
+ "arm": "repair_blur",
+ "seed": 2,
+ "kind": "blur",
+ "n_source": 1000,
+ "source": "trained here",
+ "accuracy": {
+  "clean": 0.776,
+  "blur1": 0.764,
+  "blur2": 0.753,
+  "blur3": 0.72,
+  "blur4": 0.673,
+  "blur5": 0.639,
+  "noise1": 0.736,
+  "noise2": 0.66,
+  "noise3": 0.559,
+  "noise4": 0.437,
+  "noise5": 0.312,
+  "pixelate1": 0.75,
+  "pixelate2": 0.737,
+  "pixelate3": 0.718,
+  "pixelate4": 0.657,
+  "pixelate5": 0.584,
+  "jpeg1": 0.748,
+  "jpeg2": 0.739,
+  "jpeg3": 0.71,
+  "jpeg4": 0.69,
+  "jpeg5": 0.634
+ }
+}

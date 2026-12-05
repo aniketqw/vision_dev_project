@@ -1,0 +1,31 @@
+{
+ "model": "vgg",
+ "arm": "repair_blur",
+ "seed": 1,
+ "kind": "blur",
+ "n_source": 1000,
+ "source": "trained here",
+ "accuracy": {
+  "clean": 0.701,
+  "blur1": 0.691,
+  "blur2": 0.667,
+  "blur3": 0.65,
+  "blur4": 0.605,
+  "blur5": 0.562,
+  "noise1": 0.669,
+  "noise2": 0.606,
+  "noise3": 0.532,
+  "noise4": 0.467,
+  "noise5": 0.327,
+  "pixelate1": 0.664,
+  "pixelate2": 0.657,
+  "pixelate3": 0.61,
+  "pixelate4": 0.52,
+  "pixelate5": 0.375,
+  "jpeg1": 0.663,
+  "jpeg2": 0.657,
+  "jpeg3": 0.658,
+  "jpeg4": 0.623,
+  "jpeg5": 0.563
+ }
+}
