@@ -166,26 +166,22 @@ each change, and runs directly: `python examples/cifar10_improved_cnn.py`.
 
 ## Results
 
-Diagnosis of a 3-epoch SimpleCNN (CIFAR-10, about 71% test accuracy): 5,108 unique failed images (10,776 counting each
-epoch); 96.2% tagged `none`, blur 2.1%, jpeg 1.3%, noise 0.4%, pixelate 0.0%. Top confusions: cat→dog, truck→automobile,
-deer→horse. The training curve was still rising, so retrieval ranked longer cosine training and a wider BatchNorm
-network first for the `none` bucket.
+All experiments below use one protocol: CIFAR-10 train 45,000 / dev 5,000 (fixed, hashed) / test 10,000 scored once,
+seeded runs, three paired seeds, thresholds pre-registered in [`experiments/protocol.md`](experiments/protocol.md).
+Tables are rebuilt from `results/` by `make figures`; [`paper/main.pdf`](paper/main.pdf) has the full text.
 
-`visiondev improve` applied those cards to two CNNs with different structure (15 epochs, cosine, 2x width, BatchNorm;
-CIFAR-10 test accuracy, one run each):
+| experiment | question | result |
+|---|---|---|
+| E1 [`results/e1_attribution`](results/e1_attribution/summary.md) | what produced the earlier gain? | longer training is the largest step (+5.2 SimpleCNN, +15.6 VGG-style points), then BatchNorm (+2.4, +8.4); widening alone is small (+0.7, +5.9); the cosine schedule helps SimpleCNN (+2.4) and hurts the VGG-style model (-1.6) |
+| E2 [`results/e2_repair`](results/e2_repair/summary.md) | does a tag-matched blur augmentation repair a blur shift? | +20.9 / +22.8 points on blur, but clean accuracy drops 2.8 / 3.8 points: the pre-registered threshold (at most 0.5) is **not met**; noise and pixelate improve by about 10 points too |
+| E3 [`results/e3_policy`](results/e3_policy/policy_choices.md) | does the VLM choose better than rules? | the policies chose different first actions in 2 of 6 cases and the VLM was not better (mean first-choice gain +7.6 vs +7.7; fixed recipe -4.7) |
+| E4 [`results/e4_summary`](results/e4_summary/summary.md) | does diagnosis reduce experiments? | 26 runs against 32 for a fixed sweep (19% fewer), below the 30% target; worse than the sweep on label noise; no library card reaches the target for JPEG and overfit |
+| E5 [`results/e5_tagger`](results/e5_tagger/summary.md) | tagger precision, recall, exact-set | precision 0.96-0.99, recall 0.90-0.95 on injected faults, exact-set match 0.97 single / 0.73 mixed; synthetic faults only |
 
-| model | params | original (3 epochs) | improved | change |
-|---|---|---|---|---|
-| SimpleCNN, 3 convs + fc head | 620k → 1.42M | 71.59% | 81.54% | +10.0 points |
-| VGGStyleCNN, 6 convs + global pooling | 77k → 297k | 61.31% | 85.45% | +24.1 points |
-
-Details, architecture diffs and per-class tables: [`results/improvement/`](results/improvement/README.md). The 3-epoch
-SimpleCNN baseline varied between 70.6% and 72.8% across reruns, so differences under about 1 point are noise.
-
-Cards scored separately on SimpleCNN (2 seeds at 3 epochs, 1 at 15): label smoothing +0.4 (noise), crop and flip -4.4 at
-3 epochs and no gain at 15, longer cosine training alone +6.4 ([`results/rag/`](results/rag/README.md)). Report history:
-`results/diagnosis_reports/` holds the baseline report, the versions after each fix, and the final report with
-retrieved fixes.
+The first version of this project reported +10 and +24 points from "the retrieved cards". That was a bundle of longer
+training, a cosine schedule, width and BatchNorm, measured on the test set with single seeds; E1 supersedes it. Those
+older results remain in `results/improvement/`, `results/rag/` and `results/diagnosis_reports/` for the record and are
+not used in the paper.
 
 ## The tagger: read this before trusting the tags
 
@@ -206,12 +202,12 @@ cards (training length, capacity, label audit).
   an under-training claim against the accuracy curve, a named class pair against the measured pairs. Each gets a typed
   verdict (supported, contradicted, insufficient); a contradicted claim triggers one revision. "Insufficient" is
   common, and the report calls the VLM's stated cause a hypothesis, not a measured cause.
-- The VLM (Qwen2.5-VL 7B) gives generic root causes for the `none` bucket, and sometimes names the object class
+- The VLM (Qwen2.5-VL 7B) gives generic hypotheses for the `none` bucket, and sometimes names the object class
   although the prompt says not to. The failure statistics and the retrieved cards carry more information than its text.
 - Card ranking uses tag, evidence level, word overlap and training-curve signals, not embeddings. The VLM's own choice
   of card is not what ranks them.
 - Most cards are standard techniques whose effect was not measured on your model. Evidence levels: `literature` (source
-  checked), `standard` (common practice), `hypothesis` (our reasoning). Only the `none` cards listed above were scored.
+  checked), `standard` (common practice), `hypothesis` (our reasoning). Only the eight executable cards were scored (E3/E4 outcome table).
 - `improve` handles plain chains of convolutions. Models with skip connections (ResNet) or grouped convolutions get
   the training changes and BatchNorm where missing, but are not widened. It trains on CIFAR-10 and starts the
   improved model from fresh weights.

@@ -18,6 +18,8 @@ STEP_LABEL = ["longer", "cosine", "wider", "BatchNorm", "wider+BN"]
 
 
 def w(name, text):
+    if name.endswith("_table.tex") or name == "e5_dose.tex":     # rows of a booktabs table end with their own bottom rule
+        text = text.rstrip() + "\n\\bottomrule"
     (G / name).write_text(text.rstrip() + "\n", encoding="utf-8")
 
 
@@ -36,8 +38,8 @@ def e1():
         rows.append(" & ".join(cells) + " \\\\")
     w("e1_table.tex", "\n".join(rows))
     for m in MODELS:
-        w(f"e1_steps_{m}.tex", "".join(f"({l},{d[m]['steps'][s]['mean']:.2f})" for s, l in zip(STEPS, STEP_LABEL)))
-    w("e1_steps_labels.tex", ",".join(STEP_LABEL))
+        w(f"e1_steps_{m}.tex", "\\newcommand{\\coordsEoneSteps%s}{" % m.title() + "".join(f"({l},{d[m]['steps'][s]['mean']:.2f})" for s, l in zip(STEPS, STEP_LABEL)) + "}")
+    w("e1_steps_labels.tex", "\\newcommand{\\labelsEoneSteps}{" + ",".join(STEP_LABEL) + "}")
     ev = d["simplecnn"]["steps"]["everything (a5 - a0)"], d["vgg"]["steps"]["everything (a5 - a0)"]
     w("e1_everything.tex", f"\\newcommand{{\\eoneAllSimple}}{{{ev[0]['mean']:.1f}}}\\newcommand{{\\eoneAllVgg}}{{{ev[1]['mean']:.1f}}}"
       f"\\newcommand{{\\eoneVggFinal}}{{{pm(d['vgg']['arms']['a5_wide_bn_cosine']['test_mean'], d['vgg']['arms']['a5_wide_bn_cosine']['test_std'])}}}")
@@ -55,7 +57,7 @@ def e2():
     w("e2_table.tex", "\n".join(rows))
     for i, k in enumerate(["target gain (points)", "clean change (points)", "noise (other kind) change",
                            "pixelate (other kind) change", "jpeg (other kind) change"]):
-        w(f"e2_coords_{i}.tex", "".join(f"({MODELS[m]},{np.mean(d[m]['rows'][k]):.2f})" for m in MODELS))
+        w(f"e2_coords_{i}.tex", "\\newcommand{\\coordsEtwo%s}{" % "ABCDE"[i] + "".join(f"({MODELS[m]},{np.mean(d[m]['rows'][k]):.2f})" for m in MODELS) + "}")
 
 
 def e3e4():
@@ -68,6 +70,10 @@ def e3e4():
         g = lambda p: f"{r[p]['gain']:+.1f}"
         rows.append(f"{c.replace('_', ' ')} & {g('rules')} & {g('vlm')} & {g('fixed')} & {r['best_gain']:+.1f} \\\\")
     w("e3_table.tex", "\n".join(rows))
+    mean = lambda p: np.mean([r[p]["gain"] for r in d["e3"].values()])
+    ndiff = sum(d["e3"][c]["rules"]["action"] != d["e3"][c]["vlm"]["action"] for c in d["e3"])
+    w("e3_numbers.tex", f"\\newcommand{{\\ethreeRules}}{{{mean('rules'):+.1f}}}\\newcommand{{\\ethreeVlm}}{{{mean('vlm'):+.1f}}}"
+      f"\\newcommand{{\\ethreeFixed}}{{{mean('fixed'):+.1f}}}\\newcommand{{\\ethreeDiffer}}{{{ndiff}}}")
     rows = []
     n = lambda x: "--" if x is None else str(x)
     for c, r in d["e4"].items():
@@ -82,7 +88,7 @@ def e5():
     d = json.loads((R / "e5_tagger/eval.json").read_text())
     a = d["A_heldout_recipe"]
     w("e5_table.tex", "\n".join(f"{k} & {v['precision']:.3f} & {v['recall']:.3f} & {v['f1']:.3f} \\\\" for k, v in a["per_fault"].items()))
-    w("e5_coords.tex", "".join(f"({k},{100 * v['recall']:.1f})" for k, v in a["per_fault"].items()))
+    w("e5_coords.tex", "\\newcommand{\\coordsEfive}{" + "".join(f"({k},{100 * v['recall']:.1f})" for k, v in a["per_fault"].items()) + "}")
     w("e5_numbers.tex", f"\\newcommand{{\\efiveClean}}{{{100 * a['clean_specificity(no detection)']:.1f}}}"
       f"\\newcommand{{\\efiveSingle}}{{{100 * a['exact_set_match']['single']:.1f}}}\\newcommand{{\\efiveMixed}}{{{100 * a['exact_set_match']['mixed']:.1f}}}")
     b = d["B_dose_response"]
