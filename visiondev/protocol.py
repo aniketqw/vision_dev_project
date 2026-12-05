@@ -61,17 +61,19 @@ class _SeedWorker:
         random.seed(self.seed + wid)
 
 
-def cifar_loaders(cifar_root: str, augment=None, batch_size: int = 32, seed: int = 0, num_workers: int = 2):
+def cifar_loaders(cifar_root: str, augment=None, batch_size: int = 32, seed: int = 0, num_workers: int = 2,
+                  dataset: str = "cifar10"):
     """(train, dev, test) loaders. Augmentation applies to train only; dev and test are never augmented."""
     from torch.utils.data import DataLoader, Subset
     from torchvision import datasets, transforms
     from .corruptions import train_augment
     norm = [transforms.ToTensor(), transforms.Normalize((0.5,) * 3, (0.5,) * 3)]
     aug = train_augment(augment)
+    ds = {"cifar10": datasets.CIFAR10, "cifar100": datasets.CIFAR100}[dataset]
     tr_idx, dv_idx = dev_indices()
-    full_aug = datasets.CIFAR10(cifar_root, train=True, transform=transforms.Compose(aug + norm), download=True)
-    full_plain = datasets.CIFAR10(cifar_root, train=True, transform=transforms.Compose(norm), download=True)
-    test = datasets.CIFAR10(cifar_root, train=False, transform=transforms.Compose(norm), download=True)
+    full_aug = ds(cifar_root, train=True, transform=transforms.Compose(aug + norm), download=True)
+    full_plain = ds(cifar_root, train=True, transform=transforms.Compose(norm), download=True)
+    test = ds(cifar_root, train=False, transform=transforms.Compose(norm), download=True)
     g = torch.Generator().manual_seed(seed)
     wi = _SeedWorker(seed)
     return (DataLoader(Subset(full_aug, tr_idx), batch_size=batch_size, shuffle=True, generator=g,

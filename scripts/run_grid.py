@@ -47,7 +47,16 @@ def main():
         torch.manual_seed(s)                                   # same seed -> same initial weights across arms
         factory = load_model_factory(grid["models"][m])
         model, notes = improve_architecture(factory(), width=cfg.get("width", 1.0), batchnorm=cfg.get("batchnorm", False))
-        r = run_experiment(model, a.cifar_root, cfg, s, out / m / arm / f"seed{s}", tag=f"{grid['experiment']}/{m}/{arm}")
+        data = grid.get("dataset", "cifar10")
+        loaders = None
+        if data != "cifar10":                                   # other label space: resize the last linear layer, load that dataset
+            from visiondev.protocol import cifar_loaders
+            last = [n for n, mod in model.named_modules() if isinstance(mod, torch.nn.Linear)][-1]
+            parent = model.get_submodule(last.rpartition(".")[0]) if "." in last else model
+            old = getattr(parent, last.rpartition(".")[2])
+            setattr(parent, last.rpartition(".")[2], torch.nn.Linear(old.in_features, grid["num_classes"]))
+            loaders = cifar_loaders(a.cifar_root, cfg.get("augment"), 32, s, dataset=data)
+        r = run_experiment(model, a.cifar_root, cfg, s, out / m / arm / f"seed{s}", loaders=loaders, tag=f"{grid['experiment']}/{m}/{arm}")
         r["architecture_notes"] = notes
         (out / m / arm / f"seed{s}" / "result.json").write_text(json.dumps(r, indent=1))
         print(f"[{i}/{len(todo)}] {m} {arm} seed{s}: dev {r['dev_accuracy']:.2%} test {r['test_accuracy']:.2%} "

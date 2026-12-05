@@ -1,0 +1,51 @@
+{
+ "experiment": "e6_cifar100",
+ "dataset": "cifar100",
+ "num_classes": 100,
+ "models": {
+  "simplecnn": "examples/cifar10_simplecnn.py:SimpleCNN"
+ },
+ "arms": {
+  "a0_orig_3ep": {
+   "epochs": 3,
+   "cosine": false,
+   "width": 1.0,
+   "batchnorm": false
+  },
+  "a1_orig_15ep_const": {
+   "epochs": 15,
+   "cosine": false,
+   "width": 1.0,
+   "batchnorm": false
+  },
+  "a2_orig_15ep_cosine": {
+   "epochs": 15,
+   "cosine": true,
+   "width": 1.0,
+   "batchnorm": false
+  },
+  "a3_wide_cosine": {
+   "epochs": 15,
+   "cosine": true,
+   "width": 2.0,
+   "batchnorm": false
+  },
+  "a4_bn_cosine": {
+   "epochs": 15,
+   "cosine": true,
+   "width": 1.0,
+   "batchnorm": true
+  },
+  "a5_wide_bn_cosine": {
+   "epochs": 15,
+   "cosine": true,
+   "width": 2.0,
+   "batchnorm": true
+  }
+ },
+ "seeds": [
+  0,
+  1,
+  2
+ ]
+}
