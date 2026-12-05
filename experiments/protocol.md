@@ -39,3 +39,13 @@ The original objective of at least 30% fewer experiments is stated as a target, 
 ## E5: tagger reporting
 Precision, recall and exact-set accuracy per fault and severity, kept separate. A "none" tag means no detection crossed
 the threshold; it does not show that an image is clean or that capacity caused a failure.
+
+## E3/E4 shared design (frozen before the runs)
+Both need to know what each card would have achieved, so one table is trained first: 6 cases x (baseline + 8 executable
+cards) x 3 seeds, SimpleCNN, each case with its injected fault (scripts/make_cases.py), scored on the case's dev set
+(corrupted at severity 3 for the blur, noise and JPEG cases). Policies are then replayed over the table:
+- E3 outcome: dev accuracy gain of the action each policy chose first (rules, VLM, fixed recipe).
+- E4: target per case = baseline dev accuracy + 2.0 points. Copilot order = the recommendation order from diagnose
+  (selected action first, then the remaining retrieved cards, then the rest of the library). Baseline order = the fixed
+  sweep crop-flip, label smoothing, train longer + cosine, BatchNorm + wider, blur, noise, JPEG, pixelate.
+  N = runs until the seed-mean dev gain reaches the target; budget 8; not reaching it is counted as failed.
