@@ -358,5 +358,77 @@
    "none-crop-flip-aug"
   ],
   "differ": false
+ },
+ "undertrained": {
+  "fault": "undertrained",
+  "rules": [
+   "none-train-longer-cosine"
+  ],
+  "vlm": [
+   "none-train-longer-cosine"
+  ],
+  "vlm_runs": [
+   [
+    "none-train-longer-cosine"
+   ],
+   [
+    "none-bn-wider-cnn"
+   ],
+   [
+    "none-train-longer-cosine"
+   ]
+  ],
+  "fixed": [
+   "none-crop-flip-aug"
+  ],
+  "differ": false
+ },
+ "undertrained_r1": {
+  "fault": "undertrained",
+  "rules": [
+   "none-train-longer-cosine"
+  ],
+  "vlm": [
+   "none-train-longer-cosine"
+  ],
+  "vlm_runs": [
+   [
+    "none-train-longer-cosine"
+   ],
+   [
+    "none-train-longer-cosine"
+   ],
+   [
+    "none-train-longer-cosine"
+   ]
+  ],
+  "fixed": [
+   "none-crop-flip-aug"
+  ],
+  "differ": false
+ },
+ "undertrained_r2": {
+  "fault": "undertrained",
+  "rules": [
+   "none-train-longer-cosine"
+  ],
+  "vlm": [
+   "none-train-longer-cosine"
+  ],
+  "vlm_runs": [
+   [
+    "none-train-longer-cosine"
+   ],
+   [
+    "none-bn-wider-cnn"
+   ],
+   [
+    "blur-gaussian-aug-torchvision"
+   ]
+  ],
+  "fixed": [
+   "none-crop-flip-aug"
+  ],
+  "differ": false
  }
 }

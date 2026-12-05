@@ -1,0 +1,12 @@
+{
+ "case": "jpeg_r2",
+ "fault": "jpeg",
+ "epochs": 12,
+ "train_images": 15000,
+ "dev_corruption": "jpeg",
+ "severity": 3,
+ "label_noise": 0.0,
+ "seed": 2,
+ "base_case": "jpeg",
+ "instance": 2
+}

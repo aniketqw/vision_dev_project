@@ -1,0 +1,12 @@
+{
+ "case": "overfit_r1",
+ "fault": "overfitting",
+ "epochs": 20,
+ "train_images": 5000,
+ "dev_corruption": null,
+ "severity": null,
+ "label_noise": 0.0,
+ "seed": 1,
+ "base_case": "overfit",
+ "instance": 1
+}

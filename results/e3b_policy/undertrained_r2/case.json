@@ -1,0 +1,12 @@
+{
+ "case": "undertrained_r2",
+ "fault": "undertrained",
+ "epochs": 3,
+ "train_images": 15000,
+ "dev_corruption": null,
+ "severity": null,
+ "label_noise": 0.0,
+ "seed": 2,
+ "base_case": "undertrained",
+ "instance": 2
+}

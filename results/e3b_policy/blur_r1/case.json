@@ -1,0 +1,12 @@
+{
+ "case": "blur_r1",
+ "fault": "blur",
+ "epochs": 12,
+ "train_images": 15000,
+ "dev_corruption": "blur",
+ "severity": 3,
+ "label_noise": 0.0,
+ "seed": 1,
+ "base_case": "blur",
+ "instance": 1
+}

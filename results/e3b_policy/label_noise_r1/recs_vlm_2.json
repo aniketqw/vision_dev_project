@@ -1,0 +1,258 @@
+{
+ "fix_cards": {
+  "none": [
+   {
+    "id": "none-train-longer-cosine",
+    "distortions": [
+     "none"
+    ],
+    "symptom": "Overall accuracy is low (for example under 75%) and the top confusion pairs are semantically close classes.",
+    "cause": "A very short run (a few epochs) leaves the model underfit; clean failures shrink with more training.",
+    "fix": "Train for 20+ epochs with a cosine learning-rate schedule.",
+    "code": "import torch\nepochs = 20\noptimizer = torch.optim.SGD(model.parameters(), lr=0.05, momentum=0.9, weight_decay=5e-4)\nscheduler = torch.optim.lr_scheduler.CosineAnnealingLR(optimizer, T_max=epochs)\n# call scheduler.step() once per epoch after the training loop",
+    "expected_effect": "Large gain in clean accuracy when the run was short.",
+    "evidence_level": "standard",
+    "source": "standard training practice; effect unmeasured here",
+    "when": [
+     "undertrained"
+    ],
+    "apply": {
+     "epochs": 15,
+     "cosine": true
+    }
+   },
+   {
+    "id": "none-bn-wider-cnn",
+    "distortions": [
+     "none"
+    ],
+    "symptom": "Accuracy plateaus low and clean failures are spread over many classes; the network is small and has no normalisation.",
+    "cause": "Three narrow conv layers without BatchNorm train slowly and have limited capacity for 10 classes.",
+    "fix": "Use a wider CNN (64-128-256 channels) with BatchNorm2d after each conv.",
+    "code": "import torch.nn as nn\ndef block(i, o):\n    return nn.Sequential(nn.Conv2d(i, o, 3, padding=1), nn.BatchNorm2d(o), nn.ReLU(), nn.MaxPool2d(2))\nmodel = nn.Sequential(block(3, 64), block(64, 128), block(128, 256), nn.Flatten(),\n                      nn.Linear(256 * 4 * 4, 256), nn.ReLU(), nn.Dropout(0.5), nn.Linear(256, 10))",
+    "expected_effect": "Faster convergence and higher clean accuracy.",
+    "evidence_level": "standard",
+    "source": "standard CNN practice (BatchNorm, wider layers); effect unmeasured here",
+    "when": [
+     "undertrained",
+     "low_accuracy"
+    ],
+    "apply": {
+     "batchnorm": true,
+     "width": 2.0
+    }
+   },
+   {
+    "id": "none-label-audit",
+    "distortions": [
+     "none"
+    ],
+    "symptom": "Failures concentrate in a few class pairs (for example cat/dog) with no visible degradation.",
+    "cause": "Some of these images are ambiguous or carry a wrong label, which no model change can fix.",
+    "fix": "Rank failures by the model's confidence in its wrong class and review the top ones by eye.",
+    "code": "import torch\nimport torch.nn.functional as F\n@torch.no_grad()\ndef suspect_labels(model, loader, device, top=50):\n    model.eval(); rows = []\n    for idx, (x, y) in enumerate(loader):\n        p = F.softmax(model(x.to(device)), dim=1).cpu()\n        conf, pred = p.max(1)\n        for j in range(len(y)):\n            if pred[j] != y[j]:\n                rows.append((conf[j].item(), idx * loader.batch_size + j, y[j].item(), pred[j].item()))\n    return sorted(rows, reverse=True)[:top]   # (confidence, dataset index, true, predicted)",
+    "expected_effect": "Identifies label noise and genuine ambiguity; tells you whether the ceiling is the data.",
+    "evidence_level": "standard",
+    "source": "common data-audit practice (high-confidence errors as label-noise suspects); effect unmeasured here",
+    "when": [],
+    "apply": {}
+   }
+  ],
+  "blur": [
+   {
+    "id": "blur-gaussian-aug-torchvision",
+    "distortions": [
+     "blur"
+    ],
+    "symptom": "Misclassified images are soft/out of focus; blur cluster dominates the report.",
+    "cause": "Training set has only sharp CIFAR-10 images, so edge/texture filters are never exposed to blur.",
+    "fix": "Randomly blur a fraction of TRAIN images only; keep the validation transform clean.",
+    "code": "from torchvision import transforms\ntrain_tf = transforms.Compose([\n    transforms.RandomApply([transforms.GaussianBlur(kernel_size=3, sigma=(0.1, 1.5))], p=0.3),\n    transforms.ToTensor(),\n    transforms.Normalize((0.5, 0.5, 0.5), (0.5, 0.5, 0.5)),\n])\n# in setup_data_loaders: datasets.CIFAR10(..., train=True, transform=train_tf)",
+    "expected_effect": "Higher accuracy on blurred inputs; small or no change on clean accuracy.",
+    "evidence_level": "standard",
+    "source": "torchvision.transforms.GaussianBlur (torchvision docs); effect unmeasured here",
+    "when": [],
+    "apply": {
+     "augment": "blur"
+    }
+   },
+   {
+    "id": "blur-albumentations-multi",
+    "distortions": [
+     "blur"
+    ],
+    "symptom": "Blur failures include motion/defocus style blur, not only Gaussian.",
+    "cause": "A single blur type does not cover the blur varieties in the data.",
+    "fix": "Use a OneOf of several blur transforms.",
+    "code": "import albumentations as A\nblur_aug = A.OneOf([A.GaussianBlur(blur_limit=(3, 5)), A.MotionBlur(blur_limit=5), A.Defocus(radius=(1, 3))], p=0.3)\n# apply on numpy HWC uint8 images: img = blur_aug(image=img)[\"image\"]",
+    "expected_effect": "Broader blur robustness than a single Gaussian blur.",
+    "evidence_level": "standard",
+    "source": "Albumentations documentation (albumentations.ai); transform argument names vary by version, check installed version",
+    "when": [],
+    "apply": {}
+   }
+  ],
+  "jpeg": [
+   {
+    "id": "jpeg-albumentations-quality",
+    "distortions": [
+     "jpeg"
+    ],
+    "symptom": "Compression artifacts of varying strength.",
+    "cause": "Quality level varies; one fixed setting under-covers it.",
+    "fix": "ImageCompression with a quality range.",
+    "code": "import albumentations as A\njpeg_aug = A.ImageCompression(quality_range=(30, 90), p=0.3)  # default range is (99, 100), i.e. almost no effect",
+    "expected_effect": "Robustness across compression strengths.",
+    "evidence_level": "literature",
+    "source": "https://albumentations.ai/docs/api-reference/albumentations/augmentations/pixel/compression/ (quality_range argument; older versions used quality_lower/quality_upper)",
+    "when": [],
+    "apply": {}
+   },
+   {
+    "id": "jpeg-pil-roundtrip-aug",
+    "distortions": [
+     "jpeg"
+    ],
+    "symptom": "Misclassified images show blocking/ringing artifacts; jpeg cluster in the report.",
+    "cause": "Model never saw compression artifacts; 8x8 block edges shift its low-level features.",
+    "fix": "Re-encode a fraction of training images as JPEG at a random quality before ToTensor.",
+    "code": "import io, random\nfrom PIL import Image\nfrom torchvision import transforms\n\nclass RandomJPEG:\n    def __init__(self, quality_range=(20, 80), p=0.3):\n        self.quality_range, self.p = quality_range, p\n    def __call__(self, img):\n        if random.random() > self.p:\n            return img\n        buf = io.BytesIO()\n        img.save(buf, format=\"JPEG\", quality=random.randint(*self.quality_range))\n        buf.seek(0)\n        return Image.open(buf).convert(\"RGB\")\n\ntrain_tf = transforms.Compose([RandomJPEG(), transforms.ToTensor(), transforms.Normalize((0.5, 0.5, 0.5), (0.5, 0.5, 0.5))])",
+    "expected_effect": "Higher accuracy on compressed inputs.",
+    "evidence_level": "standard",
+    "source": "standard compression augmentation; implementation written here, effect unmeasured",
+    "when": [],
+    "apply": {
+     "augment": "jpeg"
+    }
+   }
+  ],
+  "noise": [
+   {
+    "id": "noise-iso-albumentations",
+    "distortions": [
+     "noise"
+    ],
+    "symptom": "Noise looks sensor-like (colour grain) rather than uniform Gaussian.",
+    "cause": "Camera-style noise differs statistically from additive Gaussian noise.",
+    "fix": "Use ISONoise (optionally with GaussNoise) in the train pipeline.",
+    "code": "import albumentations as A\nnoise_aug = A.OneOf([A.ISONoise(color_shift=(0.01, 0.05), intensity=(0.1, 0.5)), A.GaussNoise()], p=0.3)",
+    "expected_effect": "Robustness to sensor-style noise.",
+    "evidence_level": "standard",
+    "source": "Albumentations docs (explore.albumentations.ai, ISONoise); parameter names vary by version",
+    "when": [],
+    "apply": {}
+   },
+   {
+    "id": "noise-gaussian-aug",
+    "distortions": [
+     "noise"
+    ],
+    "symptom": "Misclassified images show grain/speckle; noise cluster in the report.",
+    "cause": "Model relies on high-frequency pixel patterns that noise destroys; never trained on noisy inputs.",
+    "fix": "Add random Gaussian noise to a fraction of training tensors before Normalize.",
+    "code": "import torch\nfrom torchvision import transforms\n\nclass AddGaussianNoise:\n    def __init__(self, std_range=(0.02, 0.15), p=0.3):\n        self.std_range, self.p = std_range, p\n    def __call__(self, x):  # x: float tensor in [0, 1]\n        if torch.rand(1).item() > self.p:\n            return x\n        std = torch.empty(1).uniform_(*self.std_range).item()\n        return (x + torch.randn_like(x) * std).clamp(0, 1)\n\ntrain_tf = transforms.Compose([transforms.ToTensor(), AddGaussianNoise(), transforms.Normalize((0.5, 0.5, 0.5), (0.5, 0.5, 0.5))])",
+    "expected_effect": "Higher accuracy on noisy inputs; watch clean accuracy for a small drop.",
+    "evidence_level": "standard",
+    "source": "standard noise augmentation; implementation written here, effect unmeasured",
+    "when": [],
+    "apply": {
+     "augment": "noise"
+    }
+   }
+  ],
+  "pixelate": [
+   {
+    "id": "pixelate-downscale-aug",
+    "distortions": [
+     "pixelate"
+    ],
+    "symptom": "Misclassified images look blocky/low-resolution; pixelate cluster in the report.",
+    "cause": "Detail is lost to downscale-then-upscale; the model has not seen blocky edges.",
+    "fix": "Randomly downscale then upscale training images with nearest-neighbour resampling.",
+    "code": "import random\nfrom PIL import Image\nfrom torchvision import transforms\n\nclass RandomPixelate:\n    def __init__(self, scale_range=(0.4, 0.8), p=0.3):\n        self.scale_range, self.p = scale_range, p\n    def __call__(self, img):\n        if random.random() > self.p:\n            return img\n        w, h = img.size\n        s = random.uniform(*self.scale_range)\n        small = img.resize((max(1, int(w * s)), max(1, int(h * s))), Image.NEAREST)\n        return small.resize((w, h), Image.NEAREST)\n\ntrain_tf = transforms.Compose([RandomPixelate(), transforms.ToTensor(), transforms.Normalize((0.5, 0.5, 0.5), (0.5, 0.5, 0.5))])",
+    "expected_effect": "Higher accuracy on pixelated inputs.",
+    "evidence_level": "standard",
+    "source": "same idea as Albumentations Downscale (scale_range; albumentations.ai docs); implementation written here",
+    "when": [],
+    "apply": {
+     "augment": "pixelate"
+    }
+   },
+   {
+    "id": "blurpool-antialias-simplecnn",
+    "distortions": [
+     "pixelate",
+     "noise",
+     "blur"
+    ],
+    "symptom": "Predictions change under small shifts or sampling changes; pixelate/aliasing-like failures.",
+    "cause": "Max-pool with stride 2 aliases high-frequency content; the model becomes unstable to such inputs.",
+    "fix": "Replace each MaxPool2d(2,2) with dense max-pool (stride 1) followed by a fixed blur + stride-2 subsample.",
+    "code": "import torch, torch.nn as nn, torch.nn.functional as F\n\nclass BlurPool2d(nn.Module):\n    def __init__(self, channels, stride=2):\n        super().__init__()\n        k = torch.tensor([1., 2., 1.]); k = k[:, None] * k[None, :]; k = k / k.sum()\n        self.register_buffer(\"kernel\", k[None, None].repeat(channels, 1, 1, 1))\n        self.stride, self.channels = stride, channels\n    def forward(self, x):\n        x = F.pad(x, (1, 1, 1, 1), mode=\"reflect\")\n        return F.conv2d(x, self.kernel, stride=self.stride, groups=self.channels)\n\n# SimpleCNN.__init__: self.bp1, self.bp2, self.bp3 = BlurPool2d(32), BlurPool2d(64), BlurPool2d(128)\n# forward: x = self.bp1(F.max_pool2d(F.relu(self.conv1(x)), 2, stride=1))   # 32 -> 31 -> 16\n#          x = self.bp2(F.max_pool2d(F.relu(self.conv2(x)), 2, stride=1))   # 16 -> 15 -> 8\n#          x = self.bp3(F.max_pool2d(F.relu(self.conv3(x)), 2, stride=1))   # 8 -> 7 -> 4  (fc1 unchanged)",
+    "expected_effect": "Paper reports more stable predictions and better robustness to input corruptions on ImageNet models; effect on SimpleCNN is unknown.",
+    "evidence_level": "literature",
+    "source": "https://arxiv.org/abs/1904.11486 (Zhang, ICML 2019); mapping to our distortion types is a hypothesis",
+    "when": [],
+    "apply": {}
+   }
+  ]
+ },
+ "recommendations": [
+  {
+   "priority": "HIGH",
+   "title": "Train for 20+ epochs with a cosine learning-rate schedule",
+   "description": "A very short run (a few epochs) leaves the model underfit; clean failures shrink with more training. Train for 20+ epochs with a cosine learning-rate schedule.",
+   "addresses": "none (96.7% of failures)",
+   "impact_estimate": "Large gain in clean accuracy when the run was short.",
+   "card_id": "none-train-longer-cosine"
+  },
+  {
+   "priority": "HIGH",
+   "title": "Use a wider CNN (64-128-256 channels) with BatchNorm2d after each conv",
+   "description": "Three narrow conv layers without BatchNorm train slowly and have limited capacity for 10 classes. Use a wider CNN (64-128-256 channels) with BatchNorm2d after each conv.",
+   "addresses": "none (96.7% of failures)",
+   "impact_estimate": "Faster convergence and higher clean accuracy.",
+   "card_id": "none-bn-wider-cnn"
+  },
+  {
+   "priority": "HIGH",
+   "title": "Rank failures by the model's confidence in its wrong class and review the top ones by eye",
+   "description": "Some of these images are ambiguous or carry a wrong label, which no model change can fix. Rank failures by the model's confidence in its wrong class and review the top ones by eye.",
+   "addresses": "none (96.7% of failures)",
+   "impact_estimate": "Identifies label noise and genuine ambiguity; tells you whether the ceiling is the data.",
+   "card_id": "none-label-audit"
+  },
+  {
+   "priority": "LOW",
+   "title": "Randomly blur a fraction of TRAIN images only; keep the validation transform clean",
+   "description": "Training set has only sharp CIFAR-10 images, so edge/texture filters are never exposed to blur. Randomly blur a fraction of TRAIN images only; keep the validation transform clean.",
+   "addresses": "blur (1.5% of failures)",
+   "impact_estimate": "Higher accuracy on blurred inputs; small or no change on clean accuracy.",
+   "card_id": "blur-gaussian-aug-torchvision"
+  },
+  {
+   "priority": "LOW",
+   "title": "Use a OneOf of several blur transforms",
+   "description": "A single blur type does not cover the blur varieties in the data. Use a OneOf of several blur transforms.",
+   "addresses": "blur (1.5% of failures)",
+   "impact_estimate": "Broader blur robustness than a single Gaussian blur.",
+   "card_id": "blur-albumentations-multi"
+  },
+  {
+   "priority": "LOW",
+   "title": "ImageCompression with a quality range",
+   "description": "Quality level varies; one fixed setting under-covers it. ImageCompression with a quality range.",
+   "addresses": "jpeg (1.3% of failures)",
+   "impact_estimate": "Robustness across compression strengths.",
+   "card_id": "jpeg-albumentations-quality"
+  },
+  {
+   "priority": "LOW",
+   "title": "Re-encode a fraction of training images as JPEG at a random quality before ToTensor",
+   "description": "Model never saw compression artifacts; 8x8 block edges shift its low-level features. Re-encode a fraction of training images as JPEG at a random quality before ToTensor.",
+   "addresses": "jpeg (1.3% of failures)",
+   "impact_estimate": "Higher accuracy on compressed inputs.",
+   "card_id": "jpeg-pil-roundtrip-aug"
+  }
+ ]
+}

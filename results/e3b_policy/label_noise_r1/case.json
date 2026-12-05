@@ -1,0 +1,12 @@
+{
+ "case": "label_noise_r1",
+ "fault": "label_noise",
+ "epochs": 10,
+ "train_images": 15000,
+ "dev_corruption": null,
+ "severity": null,
+ "label_noise": 0.3,
+ "seed": 1,
+ "base_case": "label_noise",
+ "instance": 1
+}
