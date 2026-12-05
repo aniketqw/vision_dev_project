@@ -1,0 +1,362 @@
+{
+ "blur": {
+  "fault": "blur",
+  "rules": [
+   "blur-gaussian-aug-torchvision"
+  ],
+  "vlm": [
+   "blur-gaussian-aug-torchvision"
+  ],
+  "vlm_runs": [
+   [
+    "blur-gaussian-aug-torchvision"
+   ],
+   [
+    "blur-gaussian-aug-torchvision"
+   ],
+   [
+    "blur-gaussian-aug-torchvision"
+   ]
+  ],
+  "fixed": [
+   "none-crop-flip-aug"
+  ],
+  "differ": false
+ },
+ "blur_r1": {
+  "fault": "blur",
+  "rules": [
+   "blur-gaussian-aug-torchvision"
+  ],
+  "vlm": [
+   "blur-gaussian-aug-torchvision"
+  ],
+  "vlm_runs": [
+   [
+    "blur-gaussian-aug-torchvision"
+   ],
+   [
+    "blur-gaussian-aug-torchvision"
+   ],
+   [
+    "blur-gaussian-aug-torchvision"
+   ]
+  ],
+  "fixed": [
+   "none-crop-flip-aug"
+  ],
+  "differ": false
+ },
+ "blur_r2": {
+  "fault": "blur",
+  "rules": [
+   "blur-gaussian-aug-torchvision"
+  ],
+  "vlm": [
+   "blur-gaussian-aug-torchvision"
+  ],
+  "vlm_runs": [
+   [
+    "blur-gaussian-aug-torchvision"
+   ],
+   [
+    "blur-gaussian-aug-torchvision"
+   ],
+   [
+    "blur-gaussian-aug-torchvision"
+   ]
+  ],
+  "fixed": [
+   "none-crop-flip-aug"
+  ],
+  "differ": false
+ },
+ "jpeg": {
+  "fault": "jpeg",
+  "rules": [
+   "jpeg-pil-roundtrip-aug"
+  ],
+  "vlm": [
+   "jpeg-pil-roundtrip-aug"
+  ],
+  "vlm_runs": [
+   [
+    "jpeg-pil-roundtrip-aug"
+   ],
+   [
+    "jpeg-pil-roundtrip-aug"
+   ],
+   [
+    "jpeg-pil-roundtrip-aug"
+   ]
+  ],
+  "fixed": [
+   "none-crop-flip-aug"
+  ],
+  "differ": false
+ },
+ "jpeg_r1": {
+  "fault": "jpeg",
+  "rules": [
+   "jpeg-pil-roundtrip-aug"
+  ],
+  "vlm": [
+   "jpeg-pil-roundtrip-aug"
+  ],
+  "vlm_runs": [
+   [
+    "jpeg-pil-roundtrip-aug"
+   ],
+   [
+    "jpeg-pil-roundtrip-aug"
+   ],
+   [
+    "jpeg-pil-roundtrip-aug"
+   ]
+  ],
+  "fixed": [
+   "none-crop-flip-aug"
+  ],
+  "differ": false
+ },
+ "jpeg_r2": {
+  "fault": "jpeg",
+  "rules": [
+   "jpeg-pil-roundtrip-aug"
+  ],
+  "vlm": [
+   "jpeg-pil-roundtrip-aug"
+  ],
+  "vlm_runs": [
+   [
+    "jpeg-pil-roundtrip-aug"
+   ],
+   [
+    "jpeg-pil-roundtrip-aug"
+   ],
+   [
+    "jpeg-pil-roundtrip-aug"
+   ]
+  ],
+  "fixed": [
+   "none-crop-flip-aug"
+  ],
+  "differ": false
+ },
+ "label_noise": {
+  "fault": "label_noise",
+  "rules": [
+   "none-bn-wider-cnn"
+  ],
+  "vlm": [
+   "none-bn-wider-cnn"
+  ],
+  "vlm_runs": [
+   [
+    "none-bn-wider-cnn"
+   ],
+   [
+    "none-bn-wider-cnn"
+   ],
+   [
+    "none-bn-wider-cnn"
+   ]
+  ],
+  "fixed": [
+   "none-crop-flip-aug"
+  ],
+  "differ": false
+ },
+ "label_noise_r1": {
+  "fault": "label_noise",
+  "rules": [
+   "none-train-longer-cosine"
+  ],
+  "vlm": [
+   "none-train-longer-cosine"
+  ],
+  "vlm_runs": [
+   [
+    "none-train-longer-cosine"
+   ],
+   [
+    "none-train-longer-cosine"
+   ],
+   [
+    "none-train-longer-cosine"
+   ]
+  ],
+  "fixed": [
+   "none-crop-flip-aug"
+  ],
+  "differ": false
+ },
+ "label_noise_r2": {
+  "fault": "label_noise",
+  "rules": [
+   "none-bn-wider-cnn"
+  ],
+  "vlm": [
+   "none-bn-wider-cnn"
+  ],
+  "vlm_runs": [
+   [
+    "none-bn-wider-cnn"
+   ],
+   [
+    "none-crop-flip-aug"
+   ],
+   [
+    "none-bn-wider-cnn"
+   ]
+  ],
+  "fixed": [
+   "none-crop-flip-aug"
+  ],
+  "differ": false
+ },
+ "noise": {
+  "fault": "noise",
+  "rules": [
+   "noise-gaussian-aug"
+  ],
+  "vlm": [
+   "noise-gaussian-aug"
+  ],
+  "vlm_runs": [
+   [
+    "noise-gaussian-aug"
+   ],
+   [
+    "noise-gaussian-aug"
+   ],
+   [
+    "noise-gaussian-aug"
+   ]
+  ],
+  "fixed": [
+   "none-crop-flip-aug"
+  ],
+  "differ": false
+ },
+ "noise_r1": {
+  "fault": "noise",
+  "rules": [
+   "noise-gaussian-aug"
+  ],
+  "vlm": [
+   "noise-gaussian-aug"
+  ],
+  "vlm_runs": [
+   [
+    "noise-gaussian-aug"
+   ],
+   [
+    "noise-gaussian-aug"
+   ],
+   [
+    "noise-gaussian-aug"
+   ]
+  ],
+  "fixed": [
+   "none-crop-flip-aug"
+  ],
+  "differ": false
+ },
+ "noise_r2": {
+  "fault": "noise",
+  "rules": [
+   "noise-gaussian-aug"
+  ],
+  "vlm": [
+   "noise-gaussian-aug"
+  ],
+  "vlm_runs": [
+   [
+    "noise-gaussian-aug"
+   ],
+   [
+    "noise-gaussian-aug"
+   ],
+   [
+    "noise-gaussian-aug"
+   ]
+  ],
+  "fixed": [
+   "none-crop-flip-aug"
+  ],
+  "differ": false
+ },
+ "overfit": {
+  "fault": "overfitting",
+  "rules": [
+   "none-crop-flip-aug"
+  ],
+  "vlm": [
+   "none-label-smoothing"
+  ],
+  "vlm_runs": [
+   [
+    "none-label-smoothing"
+   ],
+   [
+    "none-label-smoothing"
+   ],
+   [
+    "none-label-smoothing"
+   ]
+  ],
+  "fixed": [
+   "none-crop-flip-aug"
+  ],
+  "differ": true
+ },
+ "overfit_r1": {
+  "fault": "overfitting",
+  "rules": [
+   "none-crop-flip-aug"
+  ],
+  "vlm": [
+   "none-crop-flip-aug"
+  ],
+  "vlm_runs": [
+   [
+    "none-crop-flip-aug"
+   ],
+   [
+    "none-label-smoothing"
+   ],
+   [
+    "none-label-smoothing"
+   ]
+  ],
+  "fixed": [
+   "none-crop-flip-aug"
+  ],
+  "differ": false
+ },
+ "overfit_r2": {
+  "fault": "overfitting",
+  "rules": [
+   "none-train-longer-cosine"
+  ],
+  "vlm": [
+   "none-train-longer-cosine"
+  ],
+  "vlm_runs": [
+   [
+    "none-train-longer-cosine"
+   ],
+   [
+    "none-train-longer-cosine"
+   ],
+   [
+    "none-train-longer-cosine"
+   ]
+  ],
+  "fixed": [
+   "none-crop-flip-aug"
+  ],
+  "differ": false
+ }
+}

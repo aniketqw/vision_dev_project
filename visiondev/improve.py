@@ -157,11 +157,14 @@ def evaluate(model: nn.Module, cifar_root: str) -> Dict:
 def _eval(model, vl, dev) -> Dict:
     was_training = model.training
     model.eval()
-    conf = torch.zeros(10, 10, dtype=torch.long)
+    conf = None
     with torch.no_grad():
         for x, y in vl:
-            pred = model(x.to(dev)).argmax(1).cpu()
-            conf += torch.bincount(y * 10 + pred, minlength=100).view(10, 10)
+            out = model(x.to(dev))
+            k = out.shape[1]                                   # number of classes comes from the model's output
+            if conf is None:
+                conf = torch.zeros(k, k, dtype=torch.long)
+            conf += torch.bincount(y * k + out.argmax(1).cpu(), minlength=k * k).view(k, k)
     model.train(was_training)
     total = conf.sum(1).float()
     return {"accuracy": float(conf.diag().sum() / conf.sum()), "per_class": (conf.diag() / total).tolist(),
