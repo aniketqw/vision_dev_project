@@ -23,11 +23,11 @@
 \title{VisionDev: Auditable Failure Diagnosis and Single-Change Repair Proposals for Small Image Classifiers}
 \author{}
 \date{}
-\input{gen/e1_everything.tex}\input{gen/e3_numbers.tex}\input{gen/e4_numbers.tex}\input{gen/e5_numbers.tex}
+\input{gen/e1_everything.tex}\input{gen/e3_numbers.tex}\input{gen/e4_numbers.tex}\input{gen/e5_numbers.tex}\input{gen/e3b_numbers.tex}\input{gen/e2b_numbers.tex}\IfFileExists{gen/e6_numbers.tex}{\input{gen/e6_numbers.tex}}{}
 \begin{document}
 \maketitle
 \begin{abstract}
-When an image classifier underperforms, practitioners inspect misclassified images by hand and guess a fix. We present VisionDev, an open-source package for PyTorch Lightning models that records the failures of the final model, labels them with a small distortion tagger (blur, noise, pixelation, JPEG, or none), groups and samples them, lets a vision-language model (VLM) state a hypothesis that is checked against failure statistics, and maps the findings and the training curve to a library of fix cards. Eight cards are executable. A proposal built from the selected recommendation is hashed, approved by a person, run as exactly one change, and can be accepted or rolled back against a hashed baseline checkpoint. We evaluate under a fixed protocol (train/dev/test split, test scored once, three paired seeds). Most of an earlier reported gain comes from longer training and BatchNorm, not from widening (E1); a tag-matched blur augmentation recovers about 21--23 points of accuracy under blur on two CNNs but costs 2.8--3.8 points of clean accuracy, missing our 0.5-point threshold (E2); the VLM chose a different first action than a rule ranking in 2 of 6 constructed cases and was not better (E3); and following the diagnosis needed 19\% fewer training runs than a fixed sweep, below the 30\% target (E4). The contribution is an inspectable, audited pipeline and the measurement of what each stage adds, including negative results.
+When an image classifier underperforms, practitioners inspect misclassified images by hand and guess a fix. We present VisionDev, an open-source package for PyTorch Lightning models that records the failures of the final model, labels them with a small distortion tagger (blur, noise, pixelation, JPEG, or none), groups and samples them, lets a vision-language model (VLM) state a hypothesis that is checked against failure statistics, and maps the findings and the training curve to a library of fix cards. Eight cards are executable. A proposal built from the selected recommendation is hashed, approved by a person, run as exactly one change, and can be accepted or rolled back against a hashed baseline checkpoint. We evaluate under a fixed protocol (train/dev/test split, test scored once, three paired seeds, thresholds written down before the runs). Across 18 constructed failure cases, acting on the diagnosis beats a fixed recipe by \ethreebRulesFixed\ development points (95\% interval \ethreebRulesFixedLo\ to \ethreebRulesFixedHi), but a VLM-driven choice is not distinguishable from a rule ranking (\ethreebVlmRules, interval \ethreebVlmRulesLo\ to \ethreebVlmRulesHi), and following the diagnosis needs \efourbRulesRed\% fewer training runs than a fixed sweep (interval \efourbRulesLo\% to \efourbRulesHi\%), below our 30\% target. A tag-matched blur augmentation recovers about 21--23 points under blur but costs clean accuracy at every dose tried (2.8 to 3.8 points, 1.4 at best), missing our 0.5-point threshold. Most of an earlier reported gain comes from longer training and BatchNorm, and this attribution does not transfer: on CIFAR-100, BatchNorm lowers accuracy by \esixBn\ points. The contribution is an inspectable, audited pipeline and the measurement of what each stage adds, including negative results.
 \end{abstract}
 
 \section{Introduction}
@@ -37,8 +37,8 @@ We target a narrower setting: a practitioner with a small CNN and a training run
 \begin{enumerate}
 \item An audited diagnose-to-repair pipeline: final-model failures, typed verdicts (supported, contradicted, insufficient) with one bounded revision, retrieval over fix cards, and a proposal whose content hash is bound to a human approval, executed exactly as approved, with accept and rollback records.
 \item A distortion tagger for 32x32 images with precision, recall and exact-set match reported separately, and an eight-card executable library including tag-matched augmentations.
-\item An evaluation protocol with a development split, test set scored once, paired seeds and pre-registered thresholds, and four experiments: attribution of an earlier gain (E1), distortion repair (E2), rules versus VLM policy (E3), and experiment efficiency (E4).
-\item Negative and mixed results stated plainly: the repair misses the clean-accuracy threshold, the VLM does not beat rules, and the efficiency target is not met.
+\item An evaluation protocol with a development split, test set scored once, paired seeds and pre-registered thresholds, and experiments on attribution of an earlier gain (E1, E6), distortion repair (E2, E2b), rules versus VLM policy (E3), and experiment efficiency (E4).
+\item Negative and mixed results stated plainly: the repair misses the clean-accuracy threshold at every dose, the VLM does not beat rules, the efficiency target is not met, and the improved training recipe does not transfer to CIFAR-100.
 \end{enumerate}
 
 \section{Related Work}
@@ -154,8 +154,8 @@ Recommendations are grounded deterministically: the card ID is matched by word o
 \item \textbf{Protocol.} CIFAR-10 \cite{r1}. The 50,000 training images are split once into 45,000 for training and 5,000 for development (fixed indices from seed 1234, hashed and stored with every run). All per-epoch feedback and all card selection use the development split. The 10,000-image test set is scored once, after the last epoch, and never feeds back. Runs are seeded (Python, NumPy, PyTorch, data order, workers) and use deterministic kernels where PyTorch allows. Each run writes its config, split hash, checkpoint hash, per-epoch development accuracy, final test accuracy, timings, commit and library versions.
 \item \textbf{Models.} SimpleCNN (3 convolutions, 620k parameters) and VGGStyleCNN (6 convolutions in 3 stages, 77k parameters). Adam, learning rate 1e-3, batch size 32.
 \item \textbf{Seeds and statistics.} Three paired seeds per arm. Differences are paired by seed and reported as mean $\pm$ standard deviation of the paired difference. Three seeds screen for effects; they are not a power guarantee, and no significance claim is made.
-\item \textbf{Pre-registration.} Hypotheses, arms, seeds, metrics and acceptance thresholds for E1--E5 were written to \texttt{experiments/protocol.md} before the confirmatory runs. The E3/E4 design (target, orders, budget) was frozen before the outcome table was trained. Where a pre-registered threshold was missed, we report it as missed.
-\item \textbf{Hardware and VLM.} Experiments ran on a shared NVIDIA A6000 server, one GPU per seed. The case runs and the diagnosis ran on an Apple-silicon laptop. The VLM is Qwen2.5-VL 7B \cite{r18} served through Ollama.
+\item \textbf{Pre-registration.} Hypotheses, arms, seeds, metrics and acceptance thresholds for E1--E5 were written to \texttt{experiments/protocol.md} before the confirmatory runs, and the E3/E4 design (target, orders, budget) was frozen before the outcome table was trained. After the first round, a second addendum (E3 and E4 over 18 cases with intervals, E2b, E6) was committed before any of those runs started. Where a pre-registered threshold was missed, we report it as missed; E2b is labelled post hoc because it responds to a missed threshold.
+\item \textbf{Hardware and VLM.} Experiments ran on a shared NVIDIA A6000 server, one GPU per seed. The first six case runs and all diagnoses ran on an Apple-silicon laptop; the twelve additional cases were trained on the server. The VLM is Qwen2.5-VL 7B \cite{r18} served through Ollama; the repeated E3 runs use temperature 0.5 so that independent runs can differ.
 \end{itemize}
 
 \paragraph{Evidence levels.} Every claim below carries one of four levels: \emph{implemented} (the code does it, covered by tests), \emph{demonstrated} (shown in a saved run), \emph{measured} (three paired seeds under the protocol), \emph{not shown}.
@@ -167,9 +167,10 @@ Recommendations are grounded deterministically: the card ID is matched by word o
 final-epoch failures, weighted validation loss, typed verdicts with one revision & code, tests & implemented \\
 proposal hash, approval, exact execution of the approved action, rollback & code, tests & implemented \\
 effect of duration, schedule, width, BatchNorm on two CNNs & E1 & measured \\
-a tag-matched augmentation recovers accuracy under that corruption & E2 & measured (clean cost not within threshold) \\
-the VLM policy chooses better than rules & E3 & not shown \\
-diagnosis reduces the number of experiments & E4 & measured on 6 cases, below the target \\
+a tag-matched augmentation recovers accuracy under that corruption & E2, E2b & measured (clean cost not within threshold at any dose tried) \\
+acting on the diagnosis beats a fixed recipe & E3 & measured, 18 cases, interval above zero \\
+the VLM policy chooses better than rules & E3 & not shown (not distinguishable) \\
+diagnosis reduces the number of experiments & E4 & measured, 18 cases, interval above zero, below the 30\% target \\
 tagger precision and recall on injected faults & E5 & measured (synthetic only) \\
 the diagnosis explains failures on natural data & -- & not shown \\
 \bottomrule
@@ -223,39 +224,66 @@ A classifier trained on clean images is deployed on blurred inputs. For each of 
 \input{gen/e2_table.tex}
 \end{tabular}
 \end{table}
-The gain on blur is large and consistent (+20.9 and +22.8 points, Table~\ref{tab:e2}), but the clean-accuracy criterion is not met: clean accuracy falls by 2.8 and 3.8 points against the 0.5 allowed. The repair also raises noise and pixelate accuracy by about 10 points, so the benefit is not specific to the diagnosed fault; blur augmentation here acts as a general low-pass robustness prior. We therefore claim a measured recovery with a clean-accuracy cost, not a targeted repair. Reducing the cost, for example with a lower blur probability, was not tested.
+The gain on blur is large and consistent (+20.9 and +22.8 points, Table~\ref{tab:e2}), but the clean-accuracy criterion is not met: clean accuracy falls by 2.8 and 3.8 points against the 0.5 allowed. The repair also raises noise and pixelate accuracy by about 10 points, so the benefit is not specific to the diagnosed fault; blur augmentation here acts as a general low-pass robustness prior. We therefore claim a measured recovery with a clean-accuracy cost, not a targeted repair.
+
+\subsection{E2b: can a smaller dose remove the clean cost?}
+This experiment was designed after E2 missed its threshold and is labelled post hoc; its arms and decision rule were written to \texttt{experiments/protocol.md} before it ran. Three lower-dose blur augmentations were trained for SimpleCNN under 3 seeds: probability 0.25 with severity 1--5, probability 0.5 with severity 1--3, and probability 0.25 with severity 1--3. The arm was to be chosen on 1,000 development images (the highest blur gain among arms losing at most 0.5 point of clean development accuracy) and scored once on the test set, with the success criterion of at least +10 points on blur and at most 0.5 point lost on clean images.
+\begin{table}[t]\centering\footnotesize
+\caption{E2b, SimpleCNN, change from the baseline (points, mean over 3 seeds). Development columns use 1,000 development images; test columns use the 1,000 test source images of E2.}\label{tab:e2b}
+\begin{tabular}{lrrrr}\toprule arm & dev blur & dev clean & test blur & test clean \\\midrule
+\input{gen/e2b_table.tex}
+\end{tabular}
+\end{table}
+No arm qualified: every arm loses more than 0.5 point of clean development accuracy (Table~\ref{tab:e2b}), so under the pre-registered rule no arm is selected and the criterion is not met. Lowering the dose does reduce the cost, from 2.8 points in E2 to \etwobBestClean\ points for the mildest arm (probability 0.25, severity 1--3), at a smaller blur gain of \etwobBestGain\ points. We conclude that, for this model and recipe, the clean-accuracy cost can be halved but not removed by changing the dose.
 
 \subsection{E3: does the VLM policy choose better than rules?}
-Six cases with an injected fault were built (undertrained, overfit, blur, noise and JPEG shift, and 30\% label noise), each a trained SimpleCNN with its failures tagged. Three policies pick the first action from the same evidence and card library: \emph{rules} (the card ranking with no model call), \emph{VLM} (the full agent: per-image observation, hypothesis, verification, recommendation grounded in retrieved cards) and a \emph{fixed} recipe (crop-flip) for every case. Each card was then trained in every case (3 seeds), so each choice can be scored on the case's development set (Table~\ref{tab:e3}).
+Six fault types (undertrained, overfitting, blur shift, noise shift, JPEG shift, label noise) were each built three times (a different training seed, training subset and set of flipped labels), giving \ethreebCases\ cases. For every case, the baseline and each of the eight executable cards were trained under three seeds (486 runs, SimpleCNN) and scored on the case's development set, so the outcome of any first choice is known. Three policies choose a first action from the same evidence: \emph{rules} (the card ranking with no model call), the \emph{VLM} agent (Qwen2.5-VL 7B, three independent runs per case at temperature 0.5, reported as the mean of the three outcomes) and a \emph{fixed} recipe (crop-flip). Intervals are 95\% bootstrap intervals over cases, and ``better'' is claimed only if the interval of the paired difference lies above zero.
 \begin{table}[t]\centering\footnotesize
-\caption{E3, development accuracy gain (points) of the first action each policy chose; the last column is the best card in the library for that case.}\label{tab:e3}
-\begin{tabular}{lrrrr}\toprule case & rules & VLM & fixed & best card \\\midrule
-\input{gen/e3_table.tex}
+\caption{E3, mean development accuracy gain (points) of the first action each policy chose, by fault type (3 cases each); the last column is the best card in the library.}\label{tab:e3}
+\begin{tabular}{lrrrr}\toprule fault & rules & VLM & fixed & best card \\\midrule
+\input{gen/e3b_table.tex}
 \end{tabular}
 \end{table}
-Rules and VLM chose different actions in \ethreeDiffer\ of 6 cases (label noise and overfitting), and the VLM's choice was not better in either (Table~\ref{tab:e3}). The mean first-choice gain is \ethreeRules\ points for rules, \ethreeVlm\ for the VLM and \ethreeFixed\ for the fixed recipe. In the three corruption cases and the undertrained case the tag or the training curve already determine the card, so both policies agree. We therefore find no evidence that the VLM improves the choice over rules on these six cases; its value here is the readable diagnosis, not the selection. The library also has no card that helps in the overfit case (best +1.9 from a different card than either policy chose) and none that helps enough in the JPEG and label-noise cases, which limits what any policy can achieve.
+\begin{table}[t]\centering\footnotesize
+\caption{E3, paired differences in first-choice gain over \ethreebCases\ cases (points, 95\% bootstrap interval).}\label{tab:e3pairs}
+\begin{tabular}{lrll}\toprule comparison & mean & 95\% interval & reading \\\midrule
+\input{gen/e3b_pairs_table.tex}
+\end{tabular}
+\end{table}
+Acting on the diagnosis beats a fixed recipe by a clear margin: the mean first-choice gain is \ethreebRules\ points for rules (interval \ethreebRulesLo\ to \ethreebRulesHi), \ethreebVlm\ for the VLM (\ethreebVlmLo\ to \ethreebVlmHi) and \ethreebFixed\ for the fixed recipe (\ethreebFixedLo\ to \ethreebFixedHi); the paired difference between rules and the fixed recipe is \ethreebRulesFixed\ (\ethreebRulesFixedLo\ to \ethreebRulesFixedHi). A single recipe applied to every case lowers accuracy on average because it is wrong for most fault types. The VLM is not distinguishable from rules (paired difference \ethreebVlmRules, interval \ethreebVlmRulesLo\ to \ethreebVlmRulesHi), and its point estimate is lower. It chose a different first action than rules in \ethreebDiffer\% of its runs. The differences are of both signs: in one overfitting case it did better than rules (+1.2 against $-$0.0 in two of three runs), but in two undertrained cases one or two of its runs chose an unrelated card (a blur augmentation, or BatchNorm with widening) instead of longer training and lost 13 to 16 points against rules. The VLM's value here is the readable diagnosis and not the selection, and its sampled choices vary from run to run. The library has no effective card for the overfitting cases (best $+$1.9 to $+$5.6, a different card from either policy's choice) and little for JPEG and label noise, which bounds what any policy can achieve.
 
 \subsection{E4: does diagnosis reduce the number of experiments?}
-Using the same outcome table, we replay how many training runs each ordering needs until a card reaches a development gain of at least 2.0 points over the case baseline (target fixed before the table was trained; budget 8 runs). The sweep order is crop-flip, label smoothing, train longer, BatchNorm and wider, then the four augmentations. The copilot order is the diagnosis's recommendation order.
+The same outcome table gives the number of training runs a policy needs to reach a development gain of 2.0 points, with a budget of 8 (a case that never reaches the target counts as 8 for every policy). The sweep order is fixed (crop-flip, label smoothing, train longer with cosine, BatchNorm with widening, then the four corruption augmentations); the copilot order is the recommendation order from the diagnosis, followed by the rest of the library. Over \ethreebCases\ cases, \efourbReach\ can reach the target at all. The sweep needs \efourbNsweep\ runs and the copilot \efourbRulesNcop\ (rules) or \efourbVlmNcop\ (VLM, mean of three runs): a reduction of \efourbRulesRed\% (95\% interval \efourbRulesLo\% to \efourbRulesHi\%) for rules and \efourbVlmRed\% (\efourbVlmLo\% to \efourbVlmHi\%) for the VLM.
 \begin{table}[t]\centering\footnotesize
-\caption{E4, training runs until the target is reached (budget 8; -- means not reached).}\label{tab:e4}
-\begin{tabular}{lcccc}\toprule case & reachable & sweep & copilot (rules) & copilot (VLM) \\\midrule
-\input{gen/e4_table.tex}
+\caption{E4, training runs until the target is reached, summed over the 3 cases of each fault type (budget 8 per case).}\label{tab:e4}
+\begin{tabular}{lrrrr}\toprule fault & reachable & sweep & copilot (rules) & copilot (VLM) \\\midrule
+\input{gen/e4b_table.tex}
 \end{tabular}
 \end{table}
-Over the six cases the sweep needs \efourRulesNsweep\ runs and the copilot \efourRulesNcop\ (both policies; cases that never reach the target count as 8 for both), a reduction of \efourRulesRed\% against the 30\% target stated in the original plan, so the target is not met. The saving is concentrated in the shift and undertrained cases, where the diagnosis puts the right card first (1 run against 3 to 5). In the label-noise case the copilot is worse than the sweep (7 runs against 3), and in the JPEG and overfit cases no card reaches the target at all. This is a replay over a table of 162 training runs on one model family and six cases, without confidence intervals; it shows where the saving comes from and not how large it would be on other tasks.
+The reduction is positive, with an interval that excludes zero, but its point estimate is below the 30\% target stated in the original plan, so the target is not met. The saving comes from the corruption and undertrained cases, where the diagnosis puts the right card first (Table~\ref{tab:e4}). For label noise the copilot needs more runs than the sweep, and for JPEG and overfitting the target is mostly unreachable with this library, so the runs are spent either way. This is a replay over a table of trained runs on one model family and constructed faults, not a live comparison.
+
+\subsection{E6: does the attribution hold on a second dataset?}
+The six E1 arms were repeated for SimpleCNN on CIFAR-100 (100 classes, the same 45,000/5,000/10,000 split rule, 3 seeds); the class count is taken from the model's output, not from CIFAR-10. The pre-registered hypothesis was that duration is the largest single step, BatchNorm is positive and widening alone is small.
+\begin{table}[t]\centering\footnotesize
+\caption{E6, paired change in test accuracy (points, mean $\pm$ std over 3 seeds) for SimpleCNN on CIFAR-10 (E1) and CIFAR-100.}\label{tab:e6}
+\begin{tabular}{lrr}\toprule step & CIFAR-10 & CIFAR-100 \\\midrule
+\input{gen/e6_table.tex}
+\end{tabular}
+\end{table}
+Two parts hold: duration is the largest positive step (\esixDuration\ points) and widening alone is small (\esixWide). BatchNorm does not hold: it lowers CIFAR-100 accuracy by \esixBn\ points, widening with BatchNorm by \esixBoth, and the complete recipe ends \esixAll\ points relative to the 3-epoch baseline, so it is no better than doing nothing. The training loss is higher with BatchNorm (for seed 0, 2.81 against 1.90 at the last epoch), so the drop is slower optimization within 15 epochs and not overfitting; we did not isolate the cause (no learning-rate or schedule search was run). The consequence is practical: the executable card \texttt{none-bn-wider-cnn} improves CIFAR-10 and harms CIFAR-100 under the same recipe, so any gain attributed to it is dataset-specific and a diagnosis system should measure it, not assume it.
 
 \section{Discussion}
-\textbf{What the evidence supports.} The audited pipeline works as a system: failures from the final model, typed verdicts, a hash-bound proposal, one approved change per experiment, and a rollback. Under the protocol, most of the earlier gain is longer training and BatchNorm. Tag-matched augmentation recovers a large share of the accuracy lost to a distortion shift, at a clean-accuracy cost that missed our threshold. Diagnosis shortens the search where the tag identifies the fault, by about a fifth over a fixed sweep.
-\textbf{What it does not support.} We find no evidence that the VLM chooses better than rules, and no evidence about explanation quality on natural failures. A VLM statement is a hypothesis: the verification step can contradict some claims (a named distortion with a negligible share, an under-training claim against a flat curve) and can mark others insufficient, but it does not test causes by intervention. The only intervention evidence is the single-factor experiments in E1 and E2.
+\textbf{What the evidence supports.} The audited pipeline works as a system: failures from the final model, typed verdicts, a hash-bound proposal, one approved change per experiment, and a rollback. Under the protocol, most of the earlier gain is longer training and BatchNorm. Tag-matched augmentation recovers a large share of the accuracy lost to a distortion shift, at a clean-accuracy cost that missed our threshold at every dose tried. Acting on the diagnosis beats a fixed recipe over 18 constructed cases, and shortens the search by about a quarter over a fixed sweep, with an interval that excludes zero but is wide.
+\textbf{What it does not support.} We find no evidence that the VLM chooses better than rules, and no evidence about explanation quality on natural failures. The improved recipe of E1 does not transfer to CIFAR-100 (E6), so none of the accuracy gains reported here should be read as general. A VLM statement is a hypothesis: the verification step can contradict some claims (a named distortion with a negligible share, an under-training claim against a flat curve) and can mark others insufficient, but it does not test causes by intervention. The only intervention evidence is the single-factor experiments in E1 and E2.
 \textbf{The \texttt{none} bucket.} On clean CIFAR-10 the tagger labels almost nothing, so for such failures the statistics and the training curve carry more information than the VLM text, and the fix library has few cards that help.
 
 \section{Limitations and Threats to Validity}\label{sec:lim}
 \begin{itemize}
+\item \textbf{E6 scope.} One model (SimpleCNN) on one other dataset, three seeds; the cause of the BatchNorm failure was not isolated.
 \item \textbf{Three seeds and small models.} Paired seeds screen effects; they do not give tight intervals. SimpleCNN and a VGG-style CNN on CIFAR-10 only; ResNet-style models and grouped convolutions are detected and not widened.
 \item \textbf{Earlier results were exposed to the test set.} The previous version of this work used the test set for per-epoch curves and for deciding which cards to keep. Those numbers are not used here; E1--E4 use a development split and score the test set once.
-\item \textbf{E2 cost.} The blur repair costs 2.8 to 3.8 points of clean accuracy, above the 0.5 threshold, and the gain is not specific to blur.
-\item \textbf{E3 and E4 scope.} Six constructed cases with one injected fault each and one model family; the library lacks an effective card for three of them. The VLM is a 7B model and the comparison is one run per case; its choices can change between runs. E4 is a replay of a trained table, not a live comparison, and the 30\% target is not reached.
+\item \textbf{E2 cost.} The blur repair costs 2.8 to 3.8 points of clean accuracy, above the 0.5 threshold; lower doses (E2b) cost at least \etwobBestClean\ points on SimpleCNN, still above it, and the gain is not specific to blur. E2b was run on SimpleCNN only.
+\item \textbf{E3 and E4 scope.} \ethreebCases\ constructed cases (six fault types, three instances each) with one injected fault each and one model family (SimpleCNN, 15,000 or fewer training images); the library lacks an effective card for the overfitting cases and has little for JPEG and label noise. The three instances of a fault type share their construction, so the intervals over cases understate the uncertainty across fault types. The VLM is a 7B model sampled at temperature 0.5, three runs per case; a larger model or greedy decoding might behave differently. E4 is a replay of a trained table, not a live comparison, and the 30\% target is not reached.
 \item \textbf{Fresh-weight start.} The improved network is trained from scratch, not initialized from the old weights \cite{r11}; comparisons are about training an architecture with a recipe, not editing a trained model.
 \item \textbf{Retrieval is lexical.} Ranking uses tags, evidence levels, word overlap and three heuristics, not learned embeddings. Most cards are standard techniques; only the executable ones were measured.
 \item \textbf{Tagger.} Trained and tested on synthetic faults; real camera blur, sensor noise and recompression are untested; mixed faults and mild severities are weak.
@@ -264,10 +292,10 @@ Over the six cases the sweep needs \efourRulesNsweep\ runs and the copilot \efou
 
 \section{Future Work}
 \begin{enumerate}
-\item A lower-probability or mixed blur augmentation to cut the clean cost, and a card library with effective actions for overfitting, JPEG shift and label noise.
+\item A blur repair whose clean cost is below the threshold (E2b halves it but does not remove it, so a different mechanism such as test-time adaptation or a learned mixture may be needed), and a card library with effective actions for overfitting, JPEG shift and label noise.
 \item Function-preserving widening so improvement is an edit of the trained model, not a retrain \cite{r11}.
-\item Evaluating the VLM explanations against planted faults with known causes, and repeating E3 with several VLM runs per case.
-\item Live (not replayed) comparison against a fixed sweep, other datasets, and a domain with real corruptions.
+\item Evaluating the VLM explanations against planted faults with known causes, and repeating E3 with a larger VLM and greedy decoding.
+\item Live (not replayed) comparison against a fixed sweep, a second model family for E3 and E4, and a domain with real corruptions.
 \end{enumerate}
 
 \begin{thebibliography}{99}

@@ -84,6 +84,80 @@ def e3e4():
                                  for x, v in (("Red", "reduction_pct"), ("Nsweep", "N_sweep"), ("Ncop", "N_copilot"))))
 
 
+def sgn(x, d=1):
+    return f"{x:+.{d}f}".replace("-", "$-$")
+
+
+def e3b():
+    f = R / "e3b_summary/summary.json"
+    if not f.exists():
+        return
+    d = json.loads(f.read_text())
+    s, per, N = d["summary"], d["per_case"], d["N"]
+    faults = sorted({r["fault"] for r in per.values()})
+    rows = []
+    for ft in faults:
+        cs = [c for c, r in per.items() if r["fault"] == ft]
+        m = lambda k: np.mean([per[c][k] for c in cs])
+        rows.append(f"{ft.replace('_', ' ')} & {sgn(m('rules'))} & {sgn(m('vlm'))} & {sgn(m('fixed'))} & {sgn(m('best'))} \\\\")
+    w("e3b_table.tex", "\n".join(rows))
+    names = {"vlm-rules": "VLM $-$ rules", "rules-fixed": "rules $-$ fixed", "vlm-fixed": "VLM $-$ fixed"}
+    w("e3b_pairs_table.tex", "\n".join(f"{names[k]} & {sgn(v['mean'], 2)} & [{sgn(v['lo'], 2)}, {sgn(v['hi'], 2)}] & {v['verdict']} \\\\"
+                                       for k, v in s["pairs"].items()))
+    mac = []
+    for p_, nm in (("rules", "Rules"), ("vlm", "Vlm"), ("fixed", "Fixed")):
+        m_, lo, hi = s["mean_gain"][p_]
+        mac += [f"\\newcommand{{\\ethreeb{nm}}}{{{sgn(m_)}}}\\newcommand{{\\ethreeb{nm}Lo}}{{{sgn(lo)}}}\\newcommand{{\\ethreeb{nm}Hi}}{{{sgn(hi)}}}"]
+    for k, nm in (("vlm-rules", "VlmRules"), ("rules-fixed", "RulesFixed"), ("vlm-fixed", "VlmFixed")):
+        v = s["pairs"][k]
+        mac += [f"\\newcommand{{\\ethreeb{nm}}}{{{sgn(v['mean'])}}}\\newcommand{{\\ethreeb{nm}Lo}}{{{sgn(v['lo'])}}}\\newcommand{{\\ethreeb{nm}Hi}}{{{sgn(v['hi'])}}}"]
+    mac.append(f"\\newcommand{{\\ethreebCases}}{{{s['n_cases']}}}\\newcommand{{\\ethreebDiffer}}{{{100 * s['vlm_differs_from_rules']:.0f}}}")
+    e = s["e4"]
+    for p_, nm in (("rules", "Rules"), ("vlm", "Vlm")):
+        mac.append(f"\\newcommand{{\\efourb{nm}Red}}{{{e[p_]['reduction_pct']:.0f}}}\\newcommand{{\\efourb{nm}Lo}}{{{e[p_]['lo']:.0f}}}"
+                   f"\\newcommand{{\\efourb{nm}Hi}}{{{e[p_]['hi']:.0f}}}\\newcommand{{\\efourb{nm}Ncop}}{{{e[p_]['N_copilot']:.0f}}}")
+    mac.append(f"\\newcommand{{\\efourbNsweep}}{{{e['rules']['N_sweep']:.0f}}}\\newcommand{{\\efourbReach}}{{{e['reachable_cases']}}}")
+    w("e3b_numbers.tex", "\n".join(mac))
+    rows = []
+    for ft in faults:
+        cs = [c for c, r in per.items() if r["fault"] == ft]
+        t = lambda i: sum(N[c][i] for c in cs)
+        rows.append(f"{ft.replace('_', ' ')} & {sum(per[c]['reachable'] for c in cs)}/{len(cs)} & {t(0):.0f} & {t(1):.0f} & {t(2):.1f} \\\\")
+    w("e4b_table.tex", "\n".join(rows))
+
+
+def e2b():
+    f = R / "e2b_repair/summary.json"
+    if not f.exists():
+        return
+    d = json.loads(f.read_text())
+    e2 = json.loads((R / "e2_repair/summary.json").read_text())["simplecnn"]["rows"]
+    rows = [f"blur, $p{{=}}0.5$, severity 1--5 (E2) & -- & -- & {sgn(np.mean(e2['target gain (points)']))} & {sgn(np.mean(e2['clean change (points)']))} \\\\"]
+    label = {"m1_p25_s5": "$p{=}0.25$, severity 1--5", "m2_p50_s3": "$p{=}0.5$, severity 1--3", "m3_p25_s3": "$p{=}0.25$, severity 1--3"}
+    for a, r in d["rows"].items():
+        rows.append(f"{label.get(a, a)} & {sgn(r['dev_gain'])} & {sgn(r['dev_clean'])} & {sgn(np.mean(r['test_gain']))} & {sgn(np.mean(r['test_clean']))} \\\\")
+    w("e2b_table.tex", "\n".join(rows))
+    best = max(d["rows"], key=lambda a: np.mean(d["rows"][a]["test_clean"]))
+    w("e2b_numbers.tex", f"\\newcommand{{\\etwobBestClean}}{{{sgn(np.mean(d['rows'][best]['test_clean']))}}}"
+      f"\\newcommand{{\\etwobBestGain}}{{{sgn(np.mean(d['rows'][best]['test_gain']))}}}\\newcommand{{\\etwobQualified}}{{{'none' if d['chosen'] is None else d['chosen']}}}")
+
+
+def e6():
+    f = R / "e6_cifar100/summary.json"
+    if not f.exists():
+        return
+    c100 = json.loads(f.read_text())["simplecnn"]["steps"]
+    c10 = json.loads((R / "e1_attribution/summary.json").read_text())["simplecnn"]["steps"]
+    rows, names = [], {s: l for s, l in zip(STEPS + ["everything (a5 - a0)"], STEP_LABEL + ["everything"])}
+    for st in STEPS + ["everything (a5 - a0)"]:
+        pm2 = lambda x: f"{sgn(x['mean'])} $\\pm$ {x['std']:.1f}"
+        rows.append(f"{st} & {pm2(c10[st])} & {pm2(c100[st])} \\\\")
+    w("e6_table.tex", "\n".join(rows))
+    w("e6_numbers.tex", "".join(f"\\newcommand{{\\esix{n}}}{{{sgn(c100[s]['mean'])}}}" for n, s in
+                                 (("Duration", STEPS[0]), ("Schedule", STEPS[1]), ("Wide", STEPS[2]), ("Bn", STEPS[3]),
+                                  ("Both", STEPS[4]), ("All", "everything (a5 - a0)"))))
+
+
 def e5():
     d = json.loads((R / "e5_tagger/eval.json").read_text())
     a = d["A_heldout_recipe"]
@@ -97,5 +171,5 @@ def e5():
 
 
 if __name__ == "__main__":
-    e1(); e2(); e3e4(); e5()
+    e1(); e2(); e3e4(); e3b(); e2b(); e6(); e5()
     print("wrote", sorted(p.name for p in G.iterdir()))

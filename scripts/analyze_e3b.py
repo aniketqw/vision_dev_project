@@ -45,7 +45,7 @@ if __name__ == "__main__":
         vlm_runs = ch[c].get("vlm_runs") or [ch[c]["vlm"]]
         vg = [g.get(r[0], 0.0) for r in vlm_runs]
         per[c] = {"fault": ch[c]["fault"], "rules": g.get(ch[c]["rules"][0], 0.0), "vlm": float(np.mean(vg)), "vlm_each": vg,
-                  "fixed": g.get(ch[c]["fixed"][0], 0.0), "best": max(g.values()), "differ": float(np.mean([r != ch[c]["rules"] for r in vlm_runs]))}
+                  "fixed": g.get(ch[c]["fixed"][0], 0.0), "best": max(g.values()), "reachable": bool(max(g.values()) >= TARGET), "differ": float(np.mean([r != ch[c]["rules"] for r in vlm_runs]))}
     P = ("rules", "vlm", "fixed")
     res = {"n_cases": len(cases), "mean_gain": {p: boot_mean([per[c][p] for c in cases]) for p in P}, "pairs": {}}
     for x, y in (("vlm", "rules"), ("rules", "fixed"), ("vlm", "fixed")):
