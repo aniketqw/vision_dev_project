@@ -35,9 +35,9 @@ if __name__ == "__main__":
     a = ap.parse_args()
     out = Path(a.out)
     out.mkdir(parents=True, exist_ok=True)
-    rows = {}
+    rows = json.loads((out / "policy_choices.json").read_text()) if (out / "policy_choices.json").exists() else {}
     for run in sorted(p for p in Path(a.runs).iterdir() if (p / "case.json").exists()):
-        if a.only and run.name != a.only:
+        if (a.only and run.name != a.only) or run.name in rows:
             continue
         case = json.loads((run / "case.json").read_text())
         diagnose(run, DiagnosisConfig(use_vlm=False, rag=True))

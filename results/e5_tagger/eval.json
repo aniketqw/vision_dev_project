@@ -1,0 +1,239 @@
+{
+ "weights": "visiondev/weights/tagger_v2.pt",
+ "conf": 0.25,
+ "imgsz": 64,
+ "A_heldout_recipe": {
+  "n": 1000,
+  "per_fault": {
+   "blur": {
+    "precision": 0.96,
+    "recall": 0.907,
+    "f1": 0.933
+   },
+   "noise": {
+    "precision": 0.98,
+    "recall": 0.941,
+    "f1": 0.96
+   },
+   "pixelate": {
+    "precision": 0.975,
+    "recall": 0.901,
+    "f1": 0.937
+   },
+   "jpeg": {
+    "precision": 0.985,
+    "recall": 0.954,
+    "f1": 0.969
+   }
+  },
+  "clean_specificity(no detection)": 0.972,
+  "exact_set_match": {
+   "single": 0.973,
+   "mixed": 0.732
+  },
+  "n_clean_single_mixed": [
+   252,
+   446,
+   302
+  ]
+ },
+ "B_dose_response": {
+  "blur@1": {
+   "recall": 0.19,
+   "none": 0.805,
+   "only_correct_tag": 0.18,
+   "tag_counts": {
+    "blur": 38,
+    "jpeg": 3
+   }
+  },
+  "blur@2": {
+   "recall": 1.0,
+   "none": 0.0,
+   "only_correct_tag": 0.985,
+   "tag_counts": {
+    "blur": 200,
+    "pixelate": 3
+   }
+  },
+  "blur@3": {
+   "recall": 1.0,
+   "none": 0.0,
+   "only_correct_tag": 0.985,
+   "tag_counts": {
+    "blur": 200,
+    "pixelate": 3
+   }
+  },
+  "blur@4": {
+   "recall": 1.0,
+   "none": 0.0,
+   "only_correct_tag": 0.97,
+   "tag_counts": {
+    "blur": 200,
+    "pixelate": 6
+   }
+  },
+  "blur@5": {
+   "recall": 1.0,
+   "none": 0.0,
+   "only_correct_tag": 0.89,
+   "tag_counts": {
+    "blur": 200,
+    "pixelate": 22
+   }
+  },
+  "noise@1": {
+   "recall": 0.905,
+   "none": 0.095,
+   "only_correct_tag": 0.89,
+   "tag_counts": {
+    "noise": 181,
+    "blur": 3
+   }
+  },
+  "noise@2": {
+   "recall": 1.0,
+   "none": 0.0,
+   "only_correct_tag": 0.955,
+   "tag_counts": {
+    "noise": 200,
+    "blur": 8,
+    "pixelate": 2
+   }
+  },
+  "noise@3": {
+   "recall": 1.0,
+   "none": 0.0,
+   "only_correct_tag": 0.955,
+   "tag_counts": {
+    "noise": 200,
+    "blur": 7,
+    "pixelate": 2
+   }
+  },
+  "noise@4": {
+   "recall": 1.0,
+   "none": 0.0,
+   "only_correct_tag": 0.93,
+   "tag_counts": {
+    "noise": 200,
+    "pixelate": 3,
+    "blur": 11
+   }
+  },
+  "noise@5": {
+   "recall": 1.0,
+   "none": 0.0,
+   "only_correct_tag": 0.895,
+   "tag_counts": {
+    "noise": 200,
+    "blur": 14,
+    "pixelate": 7
+   }
+  },
+  "jpeg@1": {
+   "recall": 0.43,
+   "none": 0.56,
+   "only_correct_tag": 0.41,
+   "tag_counts": {
+    "jpeg": 86,
+    "noise": 1,
+    "blur": 5
+   }
+  },
+  "jpeg@2": {
+   "recall": 1.0,
+   "none": 0.0,
+   "only_correct_tag": 0.9,
+   "tag_counts": {
+    "jpeg": 200,
+    "noise": 14,
+    "blur": 5,
+    "pixelate": 2
+   }
+  },
+  "jpeg@3": {
+   "recall": 1.0,
+   "none": 0.0,
+   "only_correct_tag": 0.875,
+   "tag_counts": {
+    "jpeg": 200,
+    "noise": 14,
+    "pixelate": 4,
+    "blur": 7
+   }
+  },
+  "jpeg@4": {
+   "recall": 1.0,
+   "none": 0.0,
+   "only_correct_tag": 0.82,
+   "tag_counts": {
+    "jpeg": 200,
+    "pixelate": 8,
+    "noise": 19,
+    "blur": 11
+   }
+  },
+  "jpeg@5": {
+   "recall": 1.0,
+   "none": 0.0,
+   "only_correct_tag": 0.765,
+   "tag_counts": {
+    "jpeg": 200,
+    "noise": 11,
+    "pixelate": 15,
+    "blur": 22
+   }
+  },
+  "pixelate@1": {
+   "recall": 0.275,
+   "none": 0.61,
+   "only_correct_tag": 0.2,
+   "tag_counts": {
+    "jpeg": 27,
+    "pixelate": 55,
+    "noise": 9,
+    "blur": 2
+   }
+  },
+  "pixelate@2": {
+   "recall": 0.965,
+   "none": 0.025,
+   "only_correct_tag": 0.625,
+   "tag_counts": {
+    "pixelate": 193,
+    "noise": 29,
+    "jpeg": 48,
+    "blur": 2
+   }
+  },
+  "pixelate@3": {
+   "recall": 1.0,
+   "none": 0.0,
+   "only_correct_tag": 0.995,
+   "tag_counts": {
+    "pixelate": 200,
+    "blur": 1
+   }
+  },
+  "pixelate@4": {
+   "recall": 1.0,
+   "none": 0.0,
+   "only_correct_tag": 0.905,
+   "tag_counts": {
+    "pixelate": 200,
+    "jpeg": 16,
+    "noise": 3
+   }
+  },
+  "pixelate@5": {
+   "recall": 1.0,
+   "none": 0.0,
+   "only_correct_tag": 1.0,
+   "tag_counts": {
+    "pixelate": 200
+   }
+  }
+ }
+}
