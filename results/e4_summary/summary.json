@@ -1,0 +1,378 @@
+{
+ "e3": {
+  "blur": {
+   "baseline_dev": 49.33333297570547,
+   "best_arm": "blur-gaussian-aug-torchvision",
+   "best_gain": 12.600001692771912,
+   "rules": {
+    "action": "blur-gaussian-aug-torchvision",
+    "gain": 12.600001692771912
+   },
+   "vlm": {
+    "action": "blur-gaussian-aug-torchvision",
+    "gain": 12.600001692771912
+   },
+   "fixed": {
+    "action": "none-crop-flip-aug",
+    "gain": -10.149999459584556
+   }
+  },
+  "jpeg": {
+   "baseline_dev": 63.98333509763082,
+   "best_arm": "none-train-longer-cosine",
+   "best_gain": 1.583331823348992,
+   "rules": {
+    "action": "jpeg-pil-roundtrip-aug",
+    "gain": 0.7166663805643694
+   },
+   "vlm": {
+    "action": "jpeg-pil-roundtrip-aug",
+    "gain": 0.7166663805643694
+   },
+   "fixed": {
+    "action": "none-crop-flip-aug",
+    "gain": -4.41666841506958
+   }
+  },
+  "label_noise": {
+   "baseline_dev": 57.883334159851074,
+   "best_arm": "none-train-longer-cosine",
+   "best_gain": 2.916665871938072,
+   "rules": {
+    "action": "none-bn-wider-cnn",
+    "gain": 0.9833316008249895
+   },
+   "vlm": {
+    "action": "none-crop-flip-aug",
+    "gain": 0.38333336512247485
+   },
+   "fixed": {
+    "action": "none-crop-flip-aug",
+    "gain": 0.38333336512247485
+   }
+  },
+  "noise": {
+   "baseline_dev": 41.96666677792867,
+   "best_arm": "noise-gaussian-aug",
+   "best_gain": 20.766665538152054,
+   "rules": {
+    "action": "noise-gaussian-aug",
+    "gain": 20.766665538152054
+   },
+   "vlm": {
+    "action": "noise-gaussian-aug",
+    "gain": 20.766665538152054
+   },
+   "fixed": {
+    "action": "none-crop-flip-aug",
+    "gain": -7.04999963442485
+   }
+  },
+  "overfit": {
+   "baseline_dev": 59.68333085378011,
+   "best_arm": "none-bn-wider-cnn",
+   "best_gain": 1.8666704495747837,
+   "rules": {
+    "action": "none-crop-flip-aug",
+    "gain": -0.6166636943817139
+   },
+   "vlm": {
+    "action": "none-label-smoothing",
+    "gain": -0.899998346964523
+   },
+   "fixed": {
+    "action": "none-crop-flip-aug",
+    "gain": -0.6166636943817139
+   }
+  },
+  "undertrained": {
+   "baseline_dev": 57.75000055631002,
+   "best_arm": "none-train-longer-cosine",
+   "best_gain": 11.89999977747599,
+   "rules": {
+    "action": "none-train-longer-cosine",
+    "gain": 11.89999977747599
+   },
+   "vlm": {
+    "action": "none-train-longer-cosine",
+    "gain": 11.89999977747599
+   },
+   "fixed": {
+    "action": "none-crop-flip-aug",
+    "gain": -6.149999300638839
+   }
+  }
+ },
+ "e4": {
+  "blur": {
+   "sweep": {
+    "order": [
+     "none-crop-flip-aug",
+     "none-label-smoothing",
+     "none-train-longer-cosine",
+     "none-bn-wider-cnn",
+     "blur-gaussian-aug-torchvision",
+     "noise-gaussian-aug",
+     "jpeg-pil-roundtrip-aug",
+     "pixelate-downscale-aug"
+    ],
+    "N": 5
+   },
+   "rules": {
+    "order": [
+     "blur-gaussian-aug-torchvision",
+     "none-crop-flip-aug",
+     "none-label-smoothing",
+     "none-train-longer-cosine",
+     "none-bn-wider-cnn",
+     "noise-gaussian-aug",
+     "jpeg-pil-roundtrip-aug",
+     "pixelate-downscale-aug"
+    ],
+    "N": 1
+   },
+   "vlm": {
+    "order": [
+     "blur-gaussian-aug-torchvision",
+     "none-crop-flip-aug",
+     "none-label-smoothing",
+     "none-train-longer-cosine",
+     "none-bn-wider-cnn",
+     "noise-gaussian-aug",
+     "jpeg-pil-roundtrip-aug",
+     "pixelate-downscale-aug"
+    ],
+    "N": 1
+   },
+   "reachable": true
+  },
+  "jpeg": {
+   "sweep": {
+    "order": [
+     "none-crop-flip-aug",
+     "none-label-smoothing",
+     "none-train-longer-cosine",
+     "none-bn-wider-cnn",
+     "blur-gaussian-aug-torchvision",
+     "noise-gaussian-aug",
+     "jpeg-pil-roundtrip-aug",
+     "pixelate-downscale-aug"
+    ],
+    "N": null
+   },
+   "rules": {
+    "order": [
+     "jpeg-pil-roundtrip-aug",
+     "none-crop-flip-aug",
+     "none-label-smoothing",
+     "none-train-longer-cosine",
+     "none-bn-wider-cnn",
+     "blur-gaussian-aug-torchvision",
+     "noise-gaussian-aug",
+     "pixelate-downscale-aug"
+    ],
+    "N": null
+   },
+   "vlm": {
+    "order": [
+     "jpeg-pil-roundtrip-aug",
+     "none-crop-flip-aug",
+     "none-label-smoothing",
+     "none-train-longer-cosine",
+     "none-bn-wider-cnn",
+     "blur-gaussian-aug-torchvision",
+     "noise-gaussian-aug",
+     "pixelate-downscale-aug"
+    ],
+    "N": null
+   },
+   "reachable": false
+  },
+  "label_noise": {
+   "sweep": {
+    "order": [
+     "none-crop-flip-aug",
+     "none-label-smoothing",
+     "none-train-longer-cosine",
+     "none-bn-wider-cnn",
+     "blur-gaussian-aug-torchvision",
+     "noise-gaussian-aug",
+     "jpeg-pil-roundtrip-aug",
+     "pixelate-downscale-aug"
+    ],
+    "N": 3
+   },
+   "rules": {
+    "order": [
+     "none-bn-wider-cnn",
+     "none-crop-flip-aug",
+     "blur-gaussian-aug-torchvision",
+     "jpeg-pil-roundtrip-aug",
+     "noise-gaussian-aug",
+     "none-label-smoothing",
+     "none-train-longer-cosine",
+     "pixelate-downscale-aug"
+    ],
+    "N": 7
+   },
+   "vlm": {
+    "order": [
+     "none-crop-flip-aug",
+     "noise-gaussian-aug",
+     "none-bn-wider-cnn",
+     "blur-gaussian-aug-torchvision",
+     "jpeg-pil-roundtrip-aug",
+     "none-label-smoothing",
+     "none-train-longer-cosine",
+     "pixelate-downscale-aug"
+    ],
+    "N": 7
+   },
+   "reachable": true
+  },
+  "noise": {
+   "sweep": {
+    "order": [
+     "none-crop-flip-aug",
+     "none-label-smoothing",
+     "none-train-longer-cosine",
+     "none-bn-wider-cnn",
+     "blur-gaussian-aug-torchvision",
+     "noise-gaussian-aug",
+     "jpeg-pil-roundtrip-aug",
+     "pixelate-downscale-aug"
+    ],
+    "N": 5
+   },
+   "rules": {
+    "order": [
+     "noise-gaussian-aug",
+     "none-crop-flip-aug",
+     "none-label-smoothing",
+     "none-train-longer-cosine",
+     "none-bn-wider-cnn",
+     "blur-gaussian-aug-torchvision",
+     "jpeg-pil-roundtrip-aug",
+     "pixelate-downscale-aug"
+    ],
+    "N": 1
+   },
+   "vlm": {
+    "order": [
+     "noise-gaussian-aug",
+     "none-crop-flip-aug",
+     "none-label-smoothing",
+     "none-train-longer-cosine",
+     "none-bn-wider-cnn",
+     "blur-gaussian-aug-torchvision",
+     "jpeg-pil-roundtrip-aug",
+     "pixelate-downscale-aug"
+    ],
+    "N": 1
+   },
+   "reachable": true
+  },
+  "overfit": {
+   "sweep": {
+    "order": [
+     "none-crop-flip-aug",
+     "none-label-smoothing",
+     "none-train-longer-cosine",
+     "none-bn-wider-cnn",
+     "blur-gaussian-aug-torchvision",
+     "noise-gaussian-aug",
+     "jpeg-pil-roundtrip-aug",
+     "pixelate-downscale-aug"
+    ],
+    "N": null
+   },
+   "rules": {
+    "order": [
+     "none-crop-flip-aug",
+     "none-label-smoothing",
+     "none-bn-wider-cnn",
+     "blur-gaussian-aug-torchvision",
+     "jpeg-pil-roundtrip-aug",
+     "noise-gaussian-aug",
+     "none-train-longer-cosine",
+     "pixelate-downscale-aug"
+    ],
+    "N": null
+   },
+   "vlm": {
+    "order": [
+     "none-label-smoothing",
+     "none-bn-wider-cnn",
+     "jpeg-pil-roundtrip-aug",
+     "noise-gaussian-aug",
+     "none-crop-flip-aug",
+     "blur-gaussian-aug-torchvision",
+     "none-train-longer-cosine",
+     "pixelate-downscale-aug"
+    ],
+    "N": null
+   },
+   "reachable": false
+  },
+  "undertrained": {
+   "sweep": {
+    "order": [
+     "none-crop-flip-aug",
+     "none-label-smoothing",
+     "none-train-longer-cosine",
+     "none-bn-wider-cnn",
+     "blur-gaussian-aug-torchvision",
+     "noise-gaussian-aug",
+     "jpeg-pil-roundtrip-aug",
+     "pixelate-downscale-aug"
+    ],
+    "N": 3
+   },
+   "rules": {
+    "order": [
+     "none-train-longer-cosine",
+     "none-bn-wider-cnn",
+     "blur-gaussian-aug-torchvision",
+     "jpeg-pil-roundtrip-aug",
+     "noise-gaussian-aug",
+     "none-crop-flip-aug",
+     "none-label-smoothing",
+     "pixelate-downscale-aug"
+    ],
+    "N": 1
+   },
+   "vlm": {
+    "order": [
+     "none-train-longer-cosine",
+     "none-bn-wider-cnn",
+     "jpeg-pil-roundtrip-aug",
+     "noise-gaussian-aug",
+     "blur-gaussian-aug-torchvision",
+     "none-crop-flip-aug",
+     "none-label-smoothing",
+     "pixelate-downscale-aug"
+    ],
+    "N": 1
+   },
+   "reachable": true
+  }
+ },
+ "reduction": {
+  "rules": {
+   "N_sweep": 32,
+   "N_copilot": 26,
+   "failed_sweep": 2,
+   "failed_copilot": 2,
+   "reduction_pct": 18.75
+  },
+  "vlm": {
+   "N_sweep": 32,
+   "N_copilot": 26,
+   "failed_sweep": 2,
+   "failed_copilot": 2,
+   "reduction_pct": 18.75
+  }
+ },
+ "target": 2.0,
+ "budget": 8
+}

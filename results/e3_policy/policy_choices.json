@@ -1,0 +1,80 @@
+{
+ "blur": {
+  "fault": "blur",
+  "rules": [
+   "blur-gaussian-aug-torchvision"
+  ],
+  "vlm": [
+   "blur-gaussian-aug-torchvision"
+  ],
+  "fixed": [
+   "none-crop-flip-aug"
+  ],
+  "differ": false
+ },
+ "jpeg": {
+  "fault": "jpeg",
+  "rules": [
+   "jpeg-pil-roundtrip-aug"
+  ],
+  "vlm": [
+   "jpeg-pil-roundtrip-aug"
+  ],
+  "fixed": [
+   "none-crop-flip-aug"
+  ],
+  "differ": false
+ },
+ "label_noise": {
+  "fault": "label_noise",
+  "rules": [
+   "none-bn-wider-cnn"
+  ],
+  "vlm": [
+   "none-crop-flip-aug"
+  ],
+  "fixed": [
+   "none-crop-flip-aug"
+  ],
+  "differ": true
+ },
+ "noise": {
+  "fault": "noise",
+  "rules": [
+   "noise-gaussian-aug"
+  ],
+  "vlm": [
+   "noise-gaussian-aug"
+  ],
+  "fixed": [
+   "none-crop-flip-aug"
+  ],
+  "differ": false
+ },
+ "overfit": {
+  "fault": "overfitting",
+  "rules": [
+   "none-crop-flip-aug"
+  ],
+  "vlm": [
+   "none-label-smoothing"
+  ],
+  "fixed": [
+   "none-crop-flip-aug"
+  ],
+  "differ": true
+ },
+ "undertrained": {
+  "fault": "undertrained",
+  "rules": [
+   "none-train-longer-cosine"
+  ],
+  "vlm": [
+   "none-train-longer-cosine"
+  ],
+  "fixed": [
+   "none-crop-flip-aug"
+  ],
+  "differ": false
+ }
+}
