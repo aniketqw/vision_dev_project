@@ -41,16 +41,16 @@ def corrupt(img: Image.Image, kind: str, severity: int, seed: int = 0) -> Image.
 class RandomCorruption:
     """Training augmentation: with probability p apply `kind` at a uniformly random severity 1-5."""
 
-    def __init__(self, kind: str, p: float = 0.5):
-        self.kind, self.p = kind, p
+    def __init__(self, kind: str, p: float = 0.5, smax: int = 5):
+        self.kind, self.p, self.smax = kind, p, smax
 
     def __call__(self, img):
         if random.random() >= self.p:
             return img
-        return corrupt(img, self.kind, random.randint(1, 5), seed=random.randint(0, 2**31 - 1))
+        return corrupt(img, self.kind, random.randint(1, self.smax), seed=random.randint(0, 2**31 - 1))
 
     def __repr__(self):
-        return f"RandomCorruption({self.kind}, p={self.p})"
+        return f"RandomCorruption({self.kind}, p={self.p}, smax={self.smax})"
 
 
 def train_augment(augment) -> List:
@@ -60,6 +60,10 @@ def train_augment(augment) -> List:
         return [transforms.RandomCrop(32, padding=4), transforms.RandomHorizontalFlip()]
     if augment in KINDS:
         return [RandomCorruption(augment)]
+    if isinstance(augment, str) and augment.split(":")[0] in KINDS and ":" in augment:   # "blur:p=0.25,smax=3"
+        kind, _, opts = augment.partition(":")
+        kv = dict(o.split("=") for o in opts.split(","))
+        return [RandomCorruption(kind, p=float(kv.get("p", 0.5)), smax=int(kv.get("smax", 5)))]
     if augment:
         raise ValueError(f"unknown augment {augment!r}")
     return []

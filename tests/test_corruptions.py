@@ -44,3 +44,10 @@ def test_paired_evaluation_has_21_conditions_and_is_deterministic():
     assert len(CONDITIONS) == 21 and set(a["accuracy"]) == set(CONDITIONS)
     assert a["accuracy"] == b["accuracy"] and 0 <= target_accuracy(a["accuracy"], "blur") <= 1
     assert all(len(p) == 20 for p in a["predictions"].values())
+
+
+def test_augment_spec_sets_dose_and_severity_cap():
+    (t,) = C.train_augment("blur:p=0.25,smax=3")
+    assert (t.kind, t.p, t.smax) == ("blur", 0.25, 3)
+    (d,) = C.train_augment("blur")
+    assert (d.p, d.smax) == (0.5, 5)

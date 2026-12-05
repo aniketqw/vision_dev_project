@@ -31,12 +31,15 @@ def main():
     ap.add_argument("--e1", default="results/e1_attribution")
     ap.add_argument("--out", default="results/e2_repair")
     ap.add_argument("--n", type=int, default=1000)
+    ap.add_argument("--arm", default=None, help="E2b: repair arm name (default repair_<kind>)")
+    ap.add_argument("--augment", default=None, help='E2b: augment spec, e.g. "blur:p=0.25,smax=3" (default: the kind, p=0.5, severity 1-5)')
+    ap.add_argument("--dev", action="store_true", help="also evaluate on 1,000 dev-split images (for choosing an E2b arm without the test set)")
     a = ap.parse_args()
     out, dev = Path(a.out), "cuda" if torch.cuda.is_available() else "cpu"
     images, labels = cifar_test_images(a.cifar_root, a.n)
     for m in a.models:
         for s in a.seeds:
-            for arm, aug in (("baseline", None), (f"repair_{a.kind}", a.kind)):
+            for arm, aug in (("baseline", None), (a.arm or f"repair_{a.kind}", a.augment or a.kind)):
                 d = out / m / arm / f"seed{s}"
                 if (d / "robust.json").exists():
                     continue
@@ -53,6 +56,14 @@ def main():
                 d.mkdir(parents=True, exist_ok=True)
                 res = evaluate_corruptions(model, images, labels, dev)
                 np.savez_compressed(d / "predictions.npz", labels=labels, **res["predictions"])
+                if a.dev:
+                    from visiondev.protocol import dev_indices
+                    from torchvision import datasets
+                    from PIL import Image
+                    base = datasets.CIFAR10(a.cifar_root, train=True, download=True)
+                    di = dev_indices()[1][:1000]
+                    dres = evaluate_corruptions(model, [Image.fromarray(base.data[i]) for i in di], np.array([base.targets[i] for i in di]), dev)
+                    (d / "dev_robust.json").write_text(json.dumps({"accuracy": dres["accuracy"]}, indent=1))
                 (d / "robust.json").write_text(json.dumps({"model": m, "arm": arm, "seed": s, "kind": a.kind, "n_source": a.n,
                                                            "source": src, "accuracy": res["accuracy"]}, indent=1))
                 print(f"{m} {arm} seed{s}: clean {res['accuracy']['clean']:.2%}, "
