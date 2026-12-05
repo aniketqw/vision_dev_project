@@ -30,7 +30,7 @@ DEFAULT_RAG_INDEX   = DEFAULT_REPORTS_DIR / "rag_index.npz"
 # ── LLM settings ──────────────────────────────────────────────────────────────
 DEFAULT_MODEL       = "Qwen/Qwen2.5-VL-7B-Instruct"
 DEFAULT_PORT        = 8000
-LLM_TEMPERATURE     = 0.1
+LLM_TEMPERATURE     = float(__import__('os').environ.get('VISIONDEV_LLM_TEMPERATURE', 0.1))
 LLM_MAX_TOKENS      = 1500        # Turn 1 + Turn 2 cover multiple images
 LLM_MAX_TOKENS_REC  = 800         # Recommendations call is text-only, shorter
 

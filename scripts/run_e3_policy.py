@@ -32,6 +32,7 @@ if __name__ == "__main__":
     ap.add_argument("--vlm-port", type=int, default=11435)
     ap.add_argument("--vlm-model", default="qwen2.5vl:7b")
     ap.add_argument("--only", default=None)
+    ap.add_argument("--vlm-repeats", type=int, default=1, help="independent VLM runs per case (set VISIONDEV_LLM_TEMPERATURE for variety)")
     a = ap.parse_args()
     out = Path(a.out)
     out.mkdir(parents=True, exist_ok=True)
@@ -43,10 +44,13 @@ if __name__ == "__main__":
         diagnose(run, DiagnosisConfig(use_vlm=False, rag=True))
         shutil.copy(run / "recommendations.json", run / "recs_rules.json")
         rules = choose(run)
-        diagnose(run, DiagnosisConfig(use_vlm=True, vlm_port=a.vlm_port, vlm_model=a.vlm_model, rag=True, server_timeout=30))
-        shutil.copy(run / "recommendations.json", run / "recs_vlm.json")
-        vlm = choose(run)
-        rows[run.name] = {"fault": case["fault"], "rules": rules, "vlm": vlm, "fixed": FIXED,
+        vlm_runs = []
+        for k in range(a.vlm_repeats):
+            diagnose(run, DiagnosisConfig(use_vlm=True, vlm_port=a.vlm_port, vlm_model=a.vlm_model, rag=True, server_timeout=30))
+            shutil.copy(run / "recommendations.json", run / ("recs_vlm.json" if k == 0 else f"recs_vlm_{k}.json"))
+            vlm_runs.append(choose(run))
+        vlm = vlm_runs[0]
+        rows[run.name] = {"fault": case["fault"], "rules": rules, "vlm": vlm, "vlm_runs": vlm_runs, "fixed": FIXED,
                           "differ": rules != vlm}
         print(run.name, rows[run.name], flush=True)
         (out / "policy_choices.json").write_text(json.dumps(rows, indent=1))

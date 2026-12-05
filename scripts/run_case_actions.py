@@ -38,14 +38,14 @@ class Data(Dataset):
         return self.tf(img), self.targets[i]
 
 
-def loaders(root, case, cfg, seed):
+def loaders(root, case, cfg, seed, inst=0):
     epochs, n, kind, noise = CASES[case]
     tr_idx, dv_idx = dev_indices()
     base = datasets.CIFAR10(root, train=True, download=True)
-    tr_idx, dv_idx = tr_idx[:n], dv_idx[:2000]
+    tr_idx, dv_idx = tr_idx[inst * n:(inst + 1) * n], dv_idx[:2000]
     y = [int(base.targets[i]) for i in tr_idx]
     if noise:
-        rng = random.Random(seed)
+        rng = random.Random(seed + 1000 * inst)
         for i in rng.sample(range(n), int(noise * n)):
             y[i] = rng.randrange(10)
     tf = transforms.Compose(train_augment(cfg.get("augment")) + NORM)
@@ -61,20 +61,23 @@ if __name__ == "__main__":
     ap.add_argument("--cifar-root", default="./data")
     ap.add_argument("--out", default="results/e4_table")
     ap.add_argument("--seeds", type=int, nargs="+", default=[0, 1, 2])
+    ap.add_argument("--instances", type=int, nargs="+", default=[0], help="case instances (0 = the original case)")
     a = ap.parse_args()
     arms = {"baseline": {}, **{c["id"]: c["apply"] for c in load_cards() if c.get("apply")}}
     factory = load_model_factory("examples/cifar10_simplecnn.py:SimpleCNN")
     for seed in a.seeds:
+      for inst in a.instances:
         for case, (epochs, *_rest) in CASES.items():
+            name = case if inst == 0 else f"{case}_r{inst}"
             for arm, apply in arms.items():
-                out = Path(a.out) / case / arm / f"seed{seed}"
+                out = Path(a.out) / name / arm / f"seed{seed}"
                 if (out / "result.json").exists():
                     continue
                 cfg = {"epochs": epochs, **apply}
                 net = factory()
                 if apply.get("width") or apply.get("batchnorm"):
                     net, _ = improve_architecture(net, apply.get("width", 1.0), bool(apply.get("batchnorm")))
-                run_experiment(net, a.cifar_root, cfg, seed, out, loaders=loaders(a.cifar_root, case, cfg, seed), tag=f"{case}/{arm}")
+                run_experiment(net, a.cifar_root, cfg, seed, out, loaders=loaders(a.cifar_root, case, cfg, seed, inst), tag=f"{name}/{arm}")
                 (out / "model.pt").unlink(missing_ok=True)
                 (out / "test_logits.npz").unlink(missing_ok=True)
-                print(case, arm, seed, json.loads((out / "result.json").read_text())["dev_accuracy"], flush=True)
+                print(name, arm, seed, json.loads((out / "result.json").read_text())["dev_accuracy"], flush=True)

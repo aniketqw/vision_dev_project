@@ -47,13 +47,19 @@ class CorruptedTest(datasets.CIFAR10):
         return self.transform(img), self.targets[i]
 
 
-def make(name, out, root, seed=0):
-    epochs, n, kind, noise, fault = CASES[name]
+def instance_name(base, r):
+    return base if r == 0 else f"{base}_r{r}"
+
+
+def make(base, out, root, r=0):
+    """Instance r of a case: training seed r, a different training subset (offset r*n), different label-noise flips."""
+    epochs, n, kind, noise, fault = CASES[base]
+    name, seed, off = instance_name(base, r), r, r * n
     run = Path(out) / name
     run.mkdir(parents=True, exist_ok=True)
     pl.seed_everything(seed, workers=True)
     train = datasets.CIFAR10(root, train=True, transform=transforms.Compose(NORM), download=True)
-    train.data, train.targets = train.data[:n], list(train.targets[:n])
+    train.data, train.targets = train.data[off:off + n], list(train.targets[off:off + n])
     if noise:
         rng = random.Random(seed)
         for i in rng.sample(range(n), int(noise * n)):
@@ -66,7 +72,7 @@ def make(name, out, root, seed=0):
                                               DataLoader(val, batch_size=256))
     (run / "case.json").write_text(json.dumps({"case": name, "fault": fault, "epochs": epochs, "train_images": n,
                                                "dev_corruption": kind, "severity": 3 if kind else None,
-                                               "label_noise": noise, "seed": seed}, indent=1))
+                                               "label_noise": noise, "seed": seed, "base_case": base, "instance": r}, indent=1))
 
 
 if __name__ == "__main__":
@@ -74,7 +80,11 @@ if __name__ == "__main__":
     ap.add_argument("--out", default="runs/e3")
     ap.add_argument("--cifar-root", default="./data")
     ap.add_argument("--only", default=None)
+    ap.add_argument("--instances", type=int, nargs="+", default=[0])
     a = ap.parse_args()
-    for c in ([a.only] if a.only else CASES):
-        print("case", c, flush=True)
-        make(c, a.out, a.cifar_root)
+    for r in a.instances:
+        for c in ([a.only] if a.only else CASES):
+            if (Path(a.out) / instance_name(c, r) / "case.json").exists():
+                continue
+            print("case", c, "instance", r, flush=True)
+            make(c, a.out, a.cifar_root, r)
