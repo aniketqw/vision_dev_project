@@ -376,5 +376,113 @@
   "fixed": [
    "none-crop-flip-aug"
   ]
+ },
+ "patch": {
+  "fault": "patch",
+  "rules": [
+   "none-crop-flip-aug"
+  ],
+  "rules_stats": [
+   "none-crop-flip-aug"
+  ],
+  "input_mean": -0.08590794447809458,
+  "vlm": [
+   "none-label-smoothing"
+  ],
+  "vlm_runs": [
+   [
+    "none-label-smoothing"
+   ],
+   [
+    "none-label-smoothing"
+   ],
+   [
+    "none-crop-flip-aug"
+   ]
+  ],
+  "fixed": [
+   "none-crop-flip-aug"
+  ]
+ },
+ "patch_r1": {
+  "fault": "patch",
+  "rules": [
+   "none-crop-flip-aug"
+  ],
+  "rules_stats": [
+   "none-crop-flip-aug"
+  ],
+  "input_mean": -0.08590794447809458,
+  "vlm": [
+   "none-crop-flip-aug"
+  ],
+  "vlm_runs": [
+   [
+    "none-crop-flip-aug"
+   ],
+   [
+    "none-crop-flip-aug"
+   ],
+   [
+    "none-bn-wider-cnn"
+   ]
+  ],
+  "fixed": [
+   "none-crop-flip-aug"
+  ]
+ },
+ "undertrained": {
+  "fault": "undertrained",
+  "rules": [
+   "none-train-longer-cosine"
+  ],
+  "rules_stats": [
+   "none-train-longer-cosine"
+  ],
+  "input_mean": -0.09195165522396564,
+  "vlm": [
+   "none-train-longer-cosine"
+  ],
+  "vlm_runs": [
+   [
+    "none-train-longer-cosine"
+   ],
+   [
+    "none-train-longer-cosine"
+   ],
+   [
+    "none-train-longer-cosine"
+   ]
+  ],
+  "fixed": [
+   "none-crop-flip-aug"
+  ]
+ },
+ "undertrained_r1": {
+  "fault": "undertrained",
+  "rules": [
+   "none-train-longer-cosine"
+  ],
+  "rules_stats": [
+   "none-train-longer-cosine"
+  ],
+  "input_mean": -0.09195165522396564,
+  "vlm": [
+   "none-crop-flip-aug"
+  ],
+  "vlm_runs": [
+   [
+    "none-crop-flip-aug"
+   ],
+   [
+    "none-train-longer-cosine"
+   ],
+   [
+    "none-train-longer-cosine"
+   ]
+  ],
+  "fixed": [
+   "none-crop-flip-aug"
+  ]
  }
 }

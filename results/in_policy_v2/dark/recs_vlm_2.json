@@ -1,0 +1,107 @@
+{
+ "fix_cards": {
+  "none": [
+   {
+    "id": "none-crop-flip-aug",
+    "distortions": [
+     "none"
+    ],
+    "symptom": "Most failures carry no distortion tag; they are clean images of objects in unusual position, pose or crop.",
+    "cause": "The training pipeline has no geometric augmentation, so the CNN memorises pose and position of the training images.",
+    "fix": "Add random crop with padding and horizontal flip to the TRAIN transform only.",
+    "code": "from torchvision import transforms\ntrain_tf = transforms.Compose([\n    transforms.RandomCrop(32, padding=4),\n    transforms.RandomHorizontalFlip(),\n    transforms.ToTensor(),\n    transforms.Normalize((0.5, 0.5, 0.5), (0.5, 0.5, 0.5)),\n])\n# in setup_data_loaders: datasets.CIFAR10(..., train=True, transform=train_tf)",
+    "expected_effect": "Higher clean accuracy, mainly on pose/position variation.",
+    "evidence_level": "standard",
+    "source": "standard CIFAR-10 training practice; effect unmeasured here",
+    "when": [
+     "overfitting"
+    ],
+    "apply": {
+     "augment": "cropflip"
+    }
+   },
+   {
+    "id": "none-label-smoothing",
+    "distortions": [
+     "none"
+    ],
+    "symptom": "Wrong predictions are made with high confidence on ambiguous or possibly mislabeled images.",
+    "cause": "Hard one-hot targets push the model to be overconfident on classes it cannot tell apart.",
+    "fix": "Use label smoothing in the loss.",
+    "code": "import torch.nn as nn\ncriterion = nn.CrossEntropyLoss(label_smoothing=0.1)",
+    "expected_effect": "Better calibration; small accuracy change.",
+    "evidence_level": "standard",
+    "source": "torch.nn.CrossEntropyLoss label_smoothing argument (PyTorch docs); effect unmeasured here",
+    "when": [
+     "overfitting"
+    ],
+    "apply": {
+     "label_smoothing": 0.1
+    }
+   },
+   {
+    "id": "none-bn-wider-cnn",
+    "distortions": [
+     "none"
+    ],
+    "symptom": "Accuracy plateaus low and clean failures are spread over many classes; the network is small and has no normalisation.",
+    "cause": "Three narrow conv layers without BatchNorm train slowly and have limited capacity for 10 classes.",
+    "fix": "Use a wider CNN (64-128-256 channels) with BatchNorm2d after each conv.",
+    "code": "import torch.nn as nn\ndef block(i, o):\n    return nn.Sequential(nn.Conv2d(i, o, 3, padding=1), nn.BatchNorm2d(o), nn.ReLU(), nn.MaxPool2d(2))\nmodel = nn.Sequential(block(3, 64), block(64, 128), block(128, 256), nn.Flatten(),\n                      nn.Linear(256 * 4 * 4, 256), nn.ReLU(), nn.Dropout(0.5), nn.Linear(256, 10))",
+    "expected_effect": "Faster convergence and higher clean accuracy.",
+    "evidence_level": "standard",
+    "source": "standard CNN practice (BatchNorm, wider layers); effect unmeasured here",
+    "when": [
+     "undertrained",
+     "low_accuracy"
+    ],
+    "apply": {
+     "batchnorm": true,
+     "width": 2.0
+    }
+   }
+  ]
+ },
+ "recommendations": [
+  {
+   "priority": "HIGH",
+   "title": "Add random crop with padding and horizontal flip to the TRAIN transform only",
+   "description": "The training pipeline has no geometric augmentation, so the CNN memorises pose and position of the training images. Add random crop with padding and horizontal flip to the TRAIN transform only.",
+   "addresses": "none (100.0% of failures)",
+   "impact_estimate": "Higher clean accuracy, mainly on pose/position variation.",
+   "card_id": "none-crop-flip-aug"
+  },
+  {
+   "priority": "HIGH",
+   "title": "Use label smoothing in the loss",
+   "description": "Hard one-hot targets push the model to be overconfident on classes it cannot tell apart. Use label smoothing in the loss.",
+   "addresses": "none (100.0% of failures)",
+   "impact_estimate": "Better calibration; small accuracy change.",
+   "card_id": "none-label-smoothing"
+  },
+  {
+   "priority": "HIGH",
+   "title": "Use a wider CNN (64-128-256 channels) with BatchNorm2d after each conv",
+   "description": "Three narrow conv layers without BatchNorm train slowly and have limited capacity for 10 classes. Use a wider CNN (64-128-256 channels) with BatchNorm2d after each conv.",
+   "addresses": "none (100.0% of failures)",
+   "impact_estimate": "Faster convergence and higher clean accuracy.",
+   "card_id": "none-bn-wider-cnn"
+  },
+  {
+   "priority": "HIGH",
+   "title": "Improve Image Exposure",
+   "description": "Adjust the image exposure settings during the training process to ensure that the model can distinguish between similar objects.",
+   "addresses": "none: 657 failures (100.0%)",
+   "impact_estimate": "30%",
+   "card_id": ""
+  },
+  {
+   "priority": "LOW",
+   "title": "No Further Recommendations",
+   "description": "No further specific recommendations can be made as the existing issues are fundamental and not easily addressed by the provided fix cards.",
+   "addresses": "none: 657 failures (100.0%)",
+   "impact_estimate": "0%",
+   "card_id": ""
+  }
+ ]
+}

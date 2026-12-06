@@ -1,0 +1,12 @@
+{
+ "case": "jpeg_r1",
+ "fault": "jpeg",
+ "base_case": "jpeg",
+ "instance": 1,
+ "dataset": "imagenette128",
+ "epochs": 12,
+ "train_n": 7500,
+ "dev_fault": "jpeg",
+ "label_noise": 0.0,
+ "patch": false
+}

@@ -1,0 +1,12 @@
+{
+ "case": "undertrained",
+ "fault": "undertrained",
+ "base_case": "undertrained",
+ "instance": 0,
+ "dataset": "imagenette128",
+ "epochs": 3,
+ "train_n": 7500,
+ "dev_fault": null,
+ "label_noise": 0.0,
+ "patch": false
+}

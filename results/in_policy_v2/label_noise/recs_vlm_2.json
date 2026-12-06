@@ -1,0 +1,101 @@
+{
+ "fix_cards": {
+  "none": [
+   {
+    "id": "none-bn-wider-cnn",
+    "distortions": [
+     "none"
+    ],
+    "symptom": "Accuracy plateaus low and clean failures are spread over many classes; the network is small and has no normalisation.",
+    "cause": "Three narrow conv layers without BatchNorm train slowly and have limited capacity for 10 classes.",
+    "fix": "Use a wider CNN (64-128-256 channels) with BatchNorm2d after each conv.",
+    "code": "import torch.nn as nn\ndef block(i, o):\n    return nn.Sequential(nn.Conv2d(i, o, 3, padding=1), nn.BatchNorm2d(o), nn.ReLU(), nn.MaxPool2d(2))\nmodel = nn.Sequential(block(3, 64), block(64, 128), block(128, 256), nn.Flatten(),\n                      nn.Linear(256 * 4 * 4, 256), nn.ReLU(), nn.Dropout(0.5), nn.Linear(256, 10))",
+    "expected_effect": "Faster convergence and higher clean accuracy.",
+    "evidence_level": "standard",
+    "source": "standard CNN practice (BatchNorm, wider layers); effect unmeasured here",
+    "when": [
+     "undertrained",
+     "low_accuracy"
+    ],
+    "apply": {
+     "batchnorm": true,
+     "width": 2.0
+    }
+   },
+   {
+    "id": "none-random-erasing-aug",
+    "distortions": [
+     "none"
+    ],
+    "symptom": "Failures are clean-looking images, but each shows a bright coloured square or patch overlay in a corner; the model seems to read the patch instead of the object.",
+    "cause": "A coloured patch, watermark or marker correlates with the class in the training images, so the CNN uses that spurious cue instead of the object and fails when the cue changes.",
+    "fix": "Randomly erase rectangles of the TRAIN images so no single local cue can carry the prediction.",
+    "code": "import numpy as np\n# PIL-level random erasing, p=0.5, 4-25% of the area filled with random pixels\n# (visiondev.corruptions.PILErase) applied to the TRAIN transform only",
+    "expected_effect": "Less reliance on a local spurious cue; effect measured here only on constructed patch cases.",
+    "evidence_level": "standard",
+    "source": "random erasing / cutout (Zhong et al. 2020; DeVries and Taylor 2017); effect measured here only on constructed cases",
+    "when": [],
+    "apply": {
+     "augment": "erasing"
+    }
+   },
+   {
+    "id": "none-label-audit",
+    "distortions": [
+     "none"
+    ],
+    "symptom": "Failures concentrate in a few class pairs (for example cat/dog) with no visible degradation.",
+    "cause": "Some of these images are ambiguous or carry a wrong label, which no model change can fix.",
+    "fix": "Rank failures by the model's confidence in its wrong class and review the top ones by eye.",
+    "code": "import torch\nimport torch.nn.functional as F\n@torch.no_grad()\ndef suspect_labels(model, loader, device, top=50):\n    model.eval(); rows = []\n    for idx, (x, y) in enumerate(loader):\n        p = F.softmax(model(x.to(device)), dim=1).cpu()\n        conf, pred = p.max(1)\n        for j in range(len(y)):\n            if pred[j] != y[j]:\n                rows.append((conf[j].item(), idx * loader.batch_size + j, y[j].item(), pred[j].item()))\n    return sorted(rows, reverse=True)[:top]   # (confidence, dataset index, true, predicted)",
+    "expected_effect": "Identifies label noise and genuine ambiguity; tells you whether the ceiling is the data.",
+    "evidence_level": "standard",
+    "source": "common data-audit practice (high-confidence errors as label-noise suspects); effect unmeasured here",
+    "when": [],
+    "apply": {}
+   }
+  ]
+ },
+ "recommendations": [
+  {
+   "priority": "HIGH",
+   "title": "Use a wider CNN (64-128-256 channels) with BatchNorm2d after each conv",
+   "description": "Three narrow conv layers without BatchNorm train slowly and have limited capacity for 10 classes. Use a wider CNN (64-128-256 channels) with BatchNorm2d after each conv.",
+   "addresses": "none (100.0% of failures)",
+   "impact_estimate": "Faster convergence and higher clean accuracy.",
+   "card_id": "none-bn-wider-cnn"
+  },
+  {
+   "priority": "HIGH",
+   "title": "Randomly erase rectangles of the TRAIN images so no single local cue can carry the predict",
+   "description": "A coloured patch, watermark or marker correlates with the class in the training images, so the CNN uses that spurious cue instead of the object and fails when the cue changes. Randomly erase rectangles of the TRAIN images so no single local cue can carry the prediction.",
+   "addresses": "none (100.0% of failures)",
+   "impact_estimate": "Less reliance on a local spurious cue; effect measured here only on constructed patch cases.",
+   "card_id": "none-random-erasing-aug"
+  },
+  {
+   "priority": "HIGH",
+   "title": "Rank failures by the model's confidence in its wrong class and review the top ones by eye",
+   "description": "Some of these images are ambiguous or carry a wrong label, which no model change can fix. Rank failures by the model's confidence in its wrong class and review the top ones by eye.",
+   "addresses": "none (100.0% of failures)",
+   "impact_estimate": "Identifies label noise and genuine ambiguity; tells you whether the ceiling is the data.",
+   "card_id": "none-label-audit"
+  },
+  {
+   "priority": "LOW",
+   "title": "Address Parachute \u2192 Golf Ball Confusion",
+   "description": "Focus on improving the model's discrimination between parachute and golf ball, as these are the most frequent confusion pair.",
+   "addresses": "parachute\u2192golf ball",
+   "impact_estimate": "10%",
+   "card_id": ""
+  },
+  {
+   "priority": "LOW",
+   "title": "Address Chain Saw \u2192 Tench Confusion",
+   "description": "Improve the model's ability to distinguish between chain saw and tench, as these are the second most frequent confusion pair.",
+   "addresses": "chain saw\u2192tench",
+   "impact_estimate": "10%",
+   "card_id": ""
+  }
+ ]
+}

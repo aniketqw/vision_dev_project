@@ -164,8 +164,8 @@ def e7():
         return
     d = json.loads(f.read_text())
     s, per = d["summary"], d["per_case"]
-    v2f = R / "in_summary_v2/summary.json"
-    v2 = json.loads(v2f.read_text()) if v2f.exists() else None
+    load = lambda n: json.loads((R / n / "summary.json").read_text()) if (R / n / "summary.json").exists() else None
+    v2, v3 = load("in_summary_v2"), load("in_summary_v3")
     tg = json.loads((R / "in_tagger/eval.json").read_text())
     w("e7_tagger_table.tex", "\n".join(f"{k} & {v['precision']:.3f} & {v['recall']:.3f} & {v['f1']:.3f} \\\\" for k, v in tg["per_fault"].items()))
     mac = [f"\\newcommand{{\\esevenTagClean}}{{{100 * tg['clean_specificity']:.1f}}}\\newcommand{{\\esevenTagSingle}}{{{100 * tg['exact_set_match']['single']:.1f}}}"
@@ -176,11 +176,8 @@ def e7():
     rows = []
     for ft in faults:
         b = s["by_fault"][ft]
-        v2cell = "--"
-        if v2:
-            cs = [c for c, r in v2["per_case"].items() if r["fault"] == ft]
-            v2cell = sgn(np.mean([v2["per_case"][c]["vlm"] for c in cs]))
-        rows.append(f"{ft.replace('_', ' ')} & {sgn(b['rules'])} & {sgn(b['rules_stats'])} & {sgn(b['vlm'])} & {v2cell} & {sgn(b['fixed'])} & {sgn(b['best'])} \\\\")
+        cell = lambda v: "--" if not v else sgn(np.mean([r["vlm"] for r in v["per_case"].values() if r["fault"] == ft]))
+        rows.append(f"{ft.replace('_', ' ')} & {sgn(b['rules'])} & {sgn(b['rules_stats'])} & {sgn(b['vlm'])} & {cell(v2)} & {cell(v3)} & {sgn(b['fixed'])} & {sgn(b['best'])} \\\\")
     w("e7_table.tex", "\n".join(rows))
     names = {"vlm-rules": "VLM $-$ rules", "vlm-rules_stats": "VLM $-$ rules+stats", "rules-fixed": "rules $-$ fixed", "rules_stats-rules": "rules+stats $-$ rules"}
     rows = []
@@ -201,14 +198,19 @@ def e7():
             v = s["e4"][sub][k]
             mac.append(f"\\newcommand{{\\eseven{nm}{kn}}}{{{v['reduction_pct']:.0f}}}\\newcommand{{\\eseven{nm}{kn}Lo}}{{{sgn(v['lo'], 0)}}}\\newcommand{{\\eseven{nm}{kn}Hi}}{{{sgn(v['hi'], 0)}}}")
     mac.append(f"\\newcommand{{\\esevenReach}}{{{s['e4']['reachable_cases']}}}")
-    if v2:
-        t = v2["summary"]
+    for tag, vv in (("vtwo", v2), ("vthree", v3)):
+        if not vv:
+            continue
+        t = vv["summary"]
         for sub, nm in (("all", "All"), ("visual", "Vis"), ("other", "Oth")):
             for k, kn in (("vlm-rules", "VlmRules"), ("vlm-rules_stats", "VlmStats")):
                 v = t["pairs"][sub][k]
-                mac.append(f"\\newcommand{{\\esevenvtwo{nm}{kn}}}{{{sgn(v['mean'])}}}\\newcommand{{\\esevenvtwo{nm}{kn}Lo}}{{{sgn(v['lo'])}}}\\newcommand{{\\esevenvtwo{nm}{kn}Hi}}{{{sgn(v['hi'])}}}")
+                mac.append(f"\\newcommand{{\\eseven{tag}{nm}{kn}}}{{{sgn(v['mean'])}}}\\newcommand{{\\eseven{tag}{nm}{kn}Lo}}{{{sgn(v['lo'])}}}\\newcommand{{\\eseven{tag}{nm}{kn}Hi}}{{{sgn(v['hi'])}}}")
             m_, lo, hi = t["mean_gain"][sub]["vlm"]
-            mac.append(f"\\newcommand{{\\esevenvtwo{nm}Vlm}}{{{sgn(m_)}}}\\newcommand{{\\esevenvtwo{nm}VlmLo}}{{{sgn(lo)}}}\\newcommand{{\\esevenvtwo{nm}VlmHi}}{{{sgn(hi)}}}")
+            mac.append(f"\\newcommand{{\\eseven{tag}{nm}Vlm}}{{{sgn(m_)}}}\\newcommand{{\\eseven{tag}{nm}VlmLo}}{{{sgn(lo)}}}\\newcommand{{\\eseven{tag}{nm}VlmHi}}{{{sgn(hi)}}}")
+            for k, kn in (("vlm_vs_sweep", "VlmSweep"), ("vlm_vs_sweep_random", "VlmRand")):
+                v = t["e4"][sub][k]
+                mac.append(f"\\newcommand{{\\eseven{tag}{nm}{kn}}}{{{v['reduction_pct']:.0f}}}\\newcommand{{\\eseven{tag}{nm}{kn}Lo}}{{{sgn(v['lo'], 0)}}}\\newcommand{{\\eseven{tag}{nm}{kn}Hi}}{{{sgn(v['hi'], 0)}}}")
     w("e7_numbers.tex", "\n".join(mac))
 
 

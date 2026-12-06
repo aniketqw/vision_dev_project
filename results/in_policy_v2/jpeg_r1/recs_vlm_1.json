@@ -1,0 +1,99 @@
+{
+ "fix_cards": {
+  "jpeg": [
+   {
+    "id": "jpeg-albumentations-quality",
+    "distortions": [
+     "jpeg"
+    ],
+    "symptom": "Compression artifacts of varying strength.",
+    "cause": "Quality level varies; one fixed setting under-covers it.",
+    "fix": "ImageCompression with a quality range.",
+    "code": "import albumentations as A\njpeg_aug = A.ImageCompression(quality_range=(30, 90), p=0.3)  # default range is (99, 100), i.e. almost no effect",
+    "expected_effect": "Robustness across compression strengths.",
+    "evidence_level": "literature",
+    "source": "https://albumentations.ai/docs/api-reference/albumentations/augmentations/pixel/compression/ (quality_range argument; older versions used quality_lower/quality_upper)",
+    "when": [],
+    "apply": {}
+   },
+   {
+    "id": "jpeg-pil-roundtrip-aug",
+    "distortions": [
+     "jpeg"
+    ],
+    "symptom": "Misclassified images show blocking/ringing artifacts; jpeg cluster in the report.",
+    "cause": "Model never saw compression artifacts; 8x8 block edges shift its low-level features.",
+    "fix": "Re-encode a fraction of training images as JPEG at a random quality before ToTensor.",
+    "code": "import io, random\nfrom PIL import Image\nfrom torchvision import transforms\n\nclass RandomJPEG:\n    def __init__(self, quality_range=(20, 80), p=0.3):\n        self.quality_range, self.p = quality_range, p\n    def __call__(self, img):\n        if random.random() > self.p:\n            return img\n        buf = io.BytesIO()\n        img.save(buf, format=\"JPEG\", quality=random.randint(*self.quality_range))\n        buf.seek(0)\n        return Image.open(buf).convert(\"RGB\")\n\ntrain_tf = transforms.Compose([RandomJPEG(), transforms.ToTensor(), transforms.Normalize((0.5, 0.5, 0.5), (0.5, 0.5, 0.5))])",
+    "expected_effect": "Higher accuracy on compressed inputs.",
+    "evidence_level": "standard",
+    "source": "standard compression augmentation; implementation written here, effect unmeasured",
+    "when": [],
+    "apply": {
+     "augment": "jpeg"
+    }
+   },
+   {
+    "id": "augmix-torchvision",
+    "distortions": [
+     "blur",
+     "noise",
+     "jpeg",
+     "pixelate",
+     "mixed"
+    ],
+    "symptom": "Several distortion clusters at once, or outliers with mixed/ambiguous distortions.",
+    "cause": "Model is brittle to many unseen corruptions; per-distortion augmentation does not scale.",
+    "fix": "Train with AugMix: mix several random augmentation chains with the original image.",
+    "code": "from torchvision import transforms\ntrain_tf = transforms.Compose([\n    transforms.AugMix(severity=3, mixture_width=3),   # operates on PIL/uint8 images, before ToTensor\n    transforms.ToTensor(),\n    transforms.Normalize((0.5, 0.5, 0.5), (0.5, 0.5, 0.5)),\n])  # requires a torchvision version that ships transforms.AugMix",
+    "expected_effect": "Paper reports roughly halving CIFAR-10 corruption error (28.4% -> 12.4%) with the full method incl. consistency loss.",
+    "evidence_level": "literature",
+    "source": "https://arxiv.org/abs/1912.02781 (AugMix, Hendrycks et al., ICLR 2020); numbers are for the paper's models, not SimpleCNN",
+    "when": [],
+    "apply": {}
+   }
+  ]
+ },
+ "recommendations": [
+  {
+   "priority": "HIGH",
+   "title": "ImageCompression with a quality range",
+   "description": "Quality level varies; one fixed setting under-covers it. ImageCompression with a quality range.",
+   "addresses": "jpeg (100.0% of failures)",
+   "impact_estimate": "Robustness across compression strengths.",
+   "card_id": "jpeg-albumentations-quality"
+  },
+  {
+   "priority": "HIGH",
+   "title": "Re-encode a fraction of training images as JPEG at a random quality before ToTensor",
+   "description": "Model never saw compression artifacts; 8x8 block edges shift its low-level features. Re-encode a fraction of training images as JPEG at a random quality before ToTensor.",
+   "addresses": "jpeg (100.0% of failures)",
+   "impact_estimate": "Higher accuracy on compressed inputs.",
+   "card_id": "jpeg-pil-roundtrip-aug"
+  },
+  {
+   "priority": "HIGH",
+   "title": "Train with AugMix: mix several random augmentation chains with the original image",
+   "description": "Model is brittle to many unseen corruptions; per-distortion augmentation does not scale. Train with AugMix: mix several random augmentation chains with the original image.",
+   "addresses": "jpeg (100.0% of failures)",
+   "impact_estimate": "Paper reports roughly halving CIFAR-10 corruption error (28.4% -> 12.4%) with the full method incl. consistency loss.",
+   "card_id": "augmix-torchvision"
+  },
+  {
+   "priority": "LOW",
+   "title": "Address Confusion Pairs",
+   "description": "Focus on specific confusion pairs to improve classification accuracy.",
+   "addresses": "garbage truck\u2192cassette player, tench\u2192golf ball, etc.",
+   "impact_estimate": "10%",
+   "card_id": ""
+  },
+  {
+   "priority": "LOW",
+   "title": "Implement Additional Preprocessing",
+   "description": "Consider implementing additional preprocessing steps to further improve the model's robustness.",
+   "addresses": "jpeg",
+   "impact_estimate": "5%",
+   "card_id": ""
+  }
+ ]
+}

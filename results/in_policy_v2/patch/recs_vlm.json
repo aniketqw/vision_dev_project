@@ -1,0 +1,193 @@
+{
+ "fix_cards": {
+  "none": [
+   {
+    "id": "none-label-smoothing",
+    "distortions": [
+     "none"
+    ],
+    "symptom": "Wrong predictions are made with high confidence on ambiguous or possibly mislabeled images.",
+    "cause": "Hard one-hot targets push the model to be overconfident on classes it cannot tell apart.",
+    "fix": "Use label smoothing in the loss.",
+    "code": "import torch.nn as nn\ncriterion = nn.CrossEntropyLoss(label_smoothing=0.1)",
+    "expected_effect": "Better calibration; small accuracy change.",
+    "evidence_level": "standard",
+    "source": "torch.nn.CrossEntropyLoss label_smoothing argument (PyTorch docs); effect unmeasured here",
+    "when": [
+     "overfitting"
+    ],
+    "apply": {
+     "label_smoothing": 0.1
+    }
+   },
+   {
+    "id": "none-crop-flip-aug",
+    "distortions": [
+     "none"
+    ],
+    "symptom": "Most failures carry no distortion tag; they are clean images of objects in unusual position, pose or crop.",
+    "cause": "The training pipeline has no geometric augmentation, so the CNN memorises pose and position of the training images.",
+    "fix": "Add random crop with padding and horizontal flip to the TRAIN transform only.",
+    "code": "from torchvision import transforms\ntrain_tf = transforms.Compose([\n    transforms.RandomCrop(32, padding=4),\n    transforms.RandomHorizontalFlip(),\n    transforms.ToTensor(),\n    transforms.Normalize((0.5, 0.5, 0.5), (0.5, 0.5, 0.5)),\n])\n# in setup_data_loaders: datasets.CIFAR10(..., train=True, transform=train_tf)",
+    "expected_effect": "Higher clean accuracy, mainly on pose/position variation.",
+    "evidence_level": "standard",
+    "source": "standard CIFAR-10 training practice; effect unmeasured here",
+    "when": [
+     "overfitting"
+    ],
+    "apply": {
+     "augment": "cropflip"
+    }
+   },
+   {
+    "id": "none-bn-wider-cnn",
+    "distortions": [
+     "none"
+    ],
+    "symptom": "Accuracy plateaus low and clean failures are spread over many classes; the network is small and has no normalisation.",
+    "cause": "Three narrow conv layers without BatchNorm train slowly and have limited capacity for 10 classes.",
+    "fix": "Use a wider CNN (64-128-256 channels) with BatchNorm2d after each conv.",
+    "code": "import torch.nn as nn\ndef block(i, o):\n    return nn.Sequential(nn.Conv2d(i, o, 3, padding=1), nn.BatchNorm2d(o), nn.ReLU(), nn.MaxPool2d(2))\nmodel = nn.Sequential(block(3, 64), block(64, 128), block(128, 256), nn.Flatten(),\n                      nn.Linear(256 * 4 * 4, 256), nn.ReLU(), nn.Dropout(0.5), nn.Linear(256, 10))",
+    "expected_effect": "Faster convergence and higher clean accuracy.",
+    "evidence_level": "standard",
+    "source": "standard CNN practice (BatchNorm, wider layers); effect unmeasured here",
+    "when": [
+     "undertrained",
+     "low_accuracy"
+    ],
+    "apply": {
+     "batchnorm": true,
+     "width": 2.0
+    }
+   }
+  ],
+  "pixelate": [
+   {
+    "id": "pixelate-downscale-aug",
+    "distortions": [
+     "pixelate"
+    ],
+    "symptom": "Misclassified images look blocky/low-resolution; pixelate cluster in the report.",
+    "cause": "Detail is lost to downscale-then-upscale; the model has not seen blocky edges.",
+    "fix": "Randomly downscale then upscale training images with nearest-neighbour resampling.",
+    "code": "import random\nfrom PIL import Image\nfrom torchvision import transforms\n\nclass RandomPixelate:\n    def __init__(self, scale_range=(0.4, 0.8), p=0.3):\n        self.scale_range, self.p = scale_range, p\n    def __call__(self, img):\n        if random.random() > self.p:\n            return img\n        w, h = img.size\n        s = random.uniform(*self.scale_range)\n        small = img.resize((max(1, int(w * s)), max(1, int(h * s))), Image.NEAREST)\n        return small.resize((w, h), Image.NEAREST)\n\ntrain_tf = transforms.Compose([RandomPixelate(), transforms.ToTensor(), transforms.Normalize((0.5, 0.5, 0.5), (0.5, 0.5, 0.5))])",
+    "expected_effect": "Higher accuracy on pixelated inputs.",
+    "evidence_level": "standard",
+    "source": "same idea as Albumentations Downscale (scale_range; albumentations.ai docs); implementation written here",
+    "when": [],
+    "apply": {
+     "augment": "pixelate"
+    }
+   },
+   {
+    "id": "blurpool-antialias-simplecnn",
+    "distortions": [
+     "pixelate",
+     "noise",
+     "blur"
+    ],
+    "symptom": "Predictions change under small shifts or sampling changes; pixelate/aliasing-like failures.",
+    "cause": "Max-pool with stride 2 aliases high-frequency content; the model becomes unstable to such inputs.",
+    "fix": "Replace each MaxPool2d(2,2) with dense max-pool (stride 1) followed by a fixed blur + stride-2 subsample.",
+    "code": "import torch, torch.nn as nn, torch.nn.functional as F\n\nclass BlurPool2d(nn.Module):\n    def __init__(self, channels, stride=2):\n        super().__init__()\n        k = torch.tensor([1., 2., 1.]); k = k[:, None] * k[None, :]; k = k / k.sum()\n        self.register_buffer(\"kernel\", k[None, None].repeat(channels, 1, 1, 1))\n        self.stride, self.channels = stride, channels\n    def forward(self, x):\n        x = F.pad(x, (1, 1, 1, 1), mode=\"reflect\")\n        return F.conv2d(x, self.kernel, stride=self.stride, groups=self.channels)\n\n# SimpleCNN.__init__: self.bp1, self.bp2, self.bp3 = BlurPool2d(32), BlurPool2d(64), BlurPool2d(128)\n# forward: x = self.bp1(F.max_pool2d(F.relu(self.conv1(x)), 2, stride=1))   # 32 -> 31 -> 16\n#          x = self.bp2(F.max_pool2d(F.relu(self.conv2(x)), 2, stride=1))   # 16 -> 15 -> 8\n#          x = self.bp3(F.max_pool2d(F.relu(self.conv3(x)), 2, stride=1))   # 8 -> 7 -> 4  (fc1 unchanged)",
+    "expected_effect": "Paper reports more stable predictions and better robustness to input corruptions on ImageNet models; effect on SimpleCNN is unknown.",
+    "evidence_level": "literature",
+    "source": "https://arxiv.org/abs/1904.11486 (Zhang, ICML 2019); mapping to our distortion types is a hypothesis",
+    "when": [],
+    "apply": {}
+   }
+  ],
+  "blur": [
+   {
+    "id": "blur-gaussian-aug-torchvision",
+    "distortions": [
+     "blur"
+    ],
+    "symptom": "Misclassified images are soft/out of focus; blur cluster dominates the report.",
+    "cause": "Training set has only sharp CIFAR-10 images, so edge/texture filters are never exposed to blur.",
+    "fix": "Randomly blur a fraction of TRAIN images only; keep the validation transform clean.",
+    "code": "from torchvision import transforms\ntrain_tf = transforms.Compose([\n    transforms.RandomApply([transforms.GaussianBlur(kernel_size=3, sigma=(0.1, 1.5))], p=0.3),\n    transforms.ToTensor(),\n    transforms.Normalize((0.5, 0.5, 0.5), (0.5, 0.5, 0.5)),\n])\n# in setup_data_loaders: datasets.CIFAR10(..., train=True, transform=train_tf)",
+    "expected_effect": "Higher accuracy on blurred inputs; small or no change on clean accuracy.",
+    "evidence_level": "standard",
+    "source": "torchvision.transforms.GaussianBlur (torchvision docs); effect unmeasured here",
+    "when": [],
+    "apply": {
+     "augment": "blur"
+    }
+   },
+   {
+    "id": "blur-albumentations-multi",
+    "distortions": [
+     "blur"
+    ],
+    "symptom": "Blur failures include motion/defocus style blur, not only Gaussian.",
+    "cause": "A single blur type does not cover the blur varieties in the data.",
+    "fix": "Use a OneOf of several blur transforms.",
+    "code": "import albumentations as A\nblur_aug = A.OneOf([A.GaussianBlur(blur_limit=(3, 5)), A.MotionBlur(blur_limit=5), A.Defocus(radius=(1, 3))], p=0.3)\n# apply on numpy HWC uint8 images: img = blur_aug(image=img)[\"image\"]",
+    "expected_effect": "Broader blur robustness than a single Gaussian blur.",
+    "evidence_level": "standard",
+    "source": "Albumentations documentation (albumentations.ai); transform argument names vary by version, check installed version",
+    "when": [],
+    "apply": {}
+   }
+  ]
+ },
+ "recommendations": [
+  {
+   "priority": "HIGH",
+   "title": "Use label smoothing in the loss",
+   "description": "Hard one-hot targets push the model to be overconfident on classes it cannot tell apart. Use label smoothing in the loss.",
+   "addresses": "none (99.3% of failures)",
+   "impact_estimate": "Better calibration; small accuracy change.",
+   "card_id": "none-label-smoothing"
+  },
+  {
+   "priority": "HIGH",
+   "title": "Add random crop with padding and horizontal flip to the TRAIN transform only",
+   "description": "The training pipeline has no geometric augmentation, so the CNN memorises pose and position of the training images. Add random crop with padding and horizontal flip to the TRAIN transform only.",
+   "addresses": "none (99.3% of failures)",
+   "impact_estimate": "Higher clean accuracy, mainly on pose/position variation.",
+   "card_id": "none-crop-flip-aug"
+  },
+  {
+   "priority": "HIGH",
+   "title": "Use a wider CNN (64-128-256 channels) with BatchNorm2d after each conv",
+   "description": "Three narrow conv layers without BatchNorm train slowly and have limited capacity for 10 classes. Use a wider CNN (64-128-256 channels) with BatchNorm2d after each conv.",
+   "addresses": "none (99.3% of failures)",
+   "impact_estimate": "Faster convergence and higher clean accuracy.",
+   "card_id": "none-bn-wider-cnn"
+  },
+  {
+   "priority": "LOW",
+   "title": "Randomly downscale then upscale training images with nearest-neighbour resampling",
+   "description": "Detail is lost to downscale-then-upscale; the model has not seen blocky edges. Randomly downscale then upscale training images with nearest-neighbour resampling.",
+   "addresses": "pixelate (0.6% of failures)",
+   "impact_estimate": "Higher accuracy on pixelated inputs.",
+   "card_id": "pixelate-downscale-aug"
+  },
+  {
+   "priority": "LOW",
+   "title": "Replace each MaxPool2d(2,2) with dense max-pool (stride 1) followed by a fixed blur + stri",
+   "description": "Max-pool with stride 2 aliases high-frequency content; the model becomes unstable to such inputs. Replace each MaxPool2d(2,2) with dense max-pool (stride 1) followed by a fixed blur + stride-2 subsample.",
+   "addresses": "pixelate (0.6% of failures)",
+   "impact_estimate": "Paper reports more stable predictions and better robustness to input corruptions on ImageNet models; effect on SimpleCNN is unknown.",
+   "card_id": "blurpool-antialias-simplecnn"
+  },
+  {
+   "priority": "LOW",
+   "title": "Randomly blur a fraction of TRAIN images only; keep the validation transform clean",
+   "description": "Training set has only sharp CIFAR-10 images, so edge/texture filters are never exposed to blur. Randomly blur a fraction of TRAIN images only; keep the validation transform clean.",
+   "addresses": "blur (0.1% of failures)",
+   "impact_estimate": "Higher accuracy on blurred inputs; small or no change on clean accuracy.",
+   "card_id": "blur-gaussian-aug-torchvision"
+  },
+  {
+   "priority": "LOW",
+   "title": "Use a OneOf of several blur transforms",
+   "description": "A single blur type does not cover the blur varieties in the data. Use a OneOf of several blur transforms.",
+   "addresses": "blur (0.1% of failures)",
+   "impact_estimate": "Broader blur robustness than a single Gaussian blur.",
+   "card_id": "blur-albumentations-multi"
+  }
+ ]
+}

@@ -1,0 +1,80 @@
+{
+ "fix_cards": {
+  "none": [
+   {
+    "id": "none-train-longer-cosine",
+    "distortions": [
+     "none"
+    ],
+    "symptom": "Overall accuracy is low (for example under 75%) and the top confusion pairs are semantically close classes.",
+    "cause": "A very short run (a few epochs) leaves the model underfit; clean failures shrink with more training.",
+    "fix": "Train for 20+ epochs with a cosine learning-rate schedule.",
+    "code": "import torch\nepochs = 20\noptimizer = torch.optim.SGD(model.parameters(), lr=0.05, momentum=0.9, weight_decay=5e-4)\nscheduler = torch.optim.lr_scheduler.CosineAnnealingLR(optimizer, T_max=epochs)\n# call scheduler.step() once per epoch after the training loop",
+    "expected_effect": "Large gain in clean accuracy when the run was short.",
+    "evidence_level": "standard",
+    "source": "standard training practice; effect unmeasured here",
+    "when": [
+     "undertrained"
+    ],
+    "apply": {
+     "epochs": 15,
+     "cosine": true
+    }
+   },
+   {
+    "id": "none-bn-wider-cnn",
+    "distortions": [
+     "none"
+    ],
+    "symptom": "Accuracy plateaus low and clean failures are spread over many classes; the network is small and has no normalisation.",
+    "cause": "Three narrow conv layers without BatchNorm train slowly and have limited capacity for 10 classes.",
+    "fix": "Use a wider CNN (64-128-256 channels) with BatchNorm2d after each conv.",
+    "code": "import torch.nn as nn\ndef block(i, o):\n    return nn.Sequential(nn.Conv2d(i, o, 3, padding=1), nn.BatchNorm2d(o), nn.ReLU(), nn.MaxPool2d(2))\nmodel = nn.Sequential(block(3, 64), block(64, 128), block(128, 256), nn.Flatten(),\n                      nn.Linear(256 * 4 * 4, 256), nn.ReLU(), nn.Dropout(0.5), nn.Linear(256, 10))",
+    "expected_effect": "Faster convergence and higher clean accuracy.",
+    "evidence_level": "standard",
+    "source": "standard CNN practice (BatchNorm, wider layers); effect unmeasured here",
+    "when": [
+     "undertrained",
+     "low_accuracy"
+    ],
+    "apply": {
+     "batchnorm": true,
+     "width": 2.0
+    }
+   },
+   {
+    "id": "none-label-audit",
+    "distortions": [
+     "none"
+    ],
+    "symptom": "Failures concentrate in a few class pairs (for example cat/dog) with no visible degradation.",
+    "cause": "Some of these images are ambiguous or carry a wrong label, which no model change can fix.",
+    "fix": "Rank failures by the model's confidence in its wrong class and review the top ones by eye.",
+    "code": "import torch\nimport torch.nn.functional as F\n@torch.no_grad()\ndef suspect_labels(model, loader, device, top=50):\n    model.eval(); rows = []\n    for idx, (x, y) in enumerate(loader):\n        p = F.softmax(model(x.to(device)), dim=1).cpu()\n        conf, pred = p.max(1)\n        for j in range(len(y)):\n            if pred[j] != y[j]:\n                rows.append((conf[j].item(), idx * loader.batch_size + j, y[j].item(), pred[j].item()))\n    return sorted(rows, reverse=True)[:top]   # (confidence, dataset index, true, predicted)",
+    "expected_effect": "Identifies label noise and genuine ambiguity; tells you whether the ceiling is the data.",
+    "evidence_level": "standard",
+    "source": "common data-audit practice (high-confidence errors as label-noise suspects); effect unmeasured here",
+    "when": [],
+    "apply": {}
+   }
+  ]
+ },
+ "recommendations": [
+  {
+   "priority": "HIGH",
+   "title": "Use a wider CNN (64-128-256 channels) with BatchNorm2d after each conv",
+   "description": "Three narrow conv layers without BatchNorm train slowly and have limited capacity for 10 classes. Use a wider CNN (64-128-256 channels) with BatchNorm2d after each conv.",
+   "addresses": "none (100.0% of failures)",
+   "impact_estimate": "Faster convergence and higher clean accuracy.",
+   "card_id": "none-bn-wider-cnn"
+  },
+  {
+   "priority": "HIGH",
+   "title": "Rank failures by the model's confidence in its wrong class and review the top ones by eye",
+   "description": "Some of these images are ambiguous or carry a wrong label, which no model change can fix. Rank failures by the model's confidence in its wrong class and review the top ones by eye.",
+   "addresses": "none (100.0% of failures)",
+   "impact_estimate": "Identifies label noise and genuine ambiguity; tells you whether the ceiling is the data.",
+   "card_id": "none-label-audit"
+  }
+ ]
+}

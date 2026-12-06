@@ -1,0 +1,99 @@
+{
+ "fix_cards": {
+  "jpeg": [
+   {
+    "id": "jpeg-albumentations-quality",
+    "distortions": [
+     "jpeg"
+    ],
+    "symptom": "Compression artifacts of varying strength.",
+    "cause": "Quality level varies; one fixed setting under-covers it.",
+    "fix": "ImageCompression with a quality range.",
+    "code": "import albumentations as A\njpeg_aug = A.ImageCompression(quality_range=(30, 90), p=0.3)  # default range is (99, 100), i.e. almost no effect",
+    "expected_effect": "Robustness across compression strengths.",
+    "evidence_level": "literature",
+    "source": "https://albumentations.ai/docs/api-reference/albumentations/augmentations/pixel/compression/ (quality_range argument; older versions used quality_lower/quality_upper)",
+    "when": [],
+    "apply": {}
+   },
+   {
+    "id": "jpeg-pil-roundtrip-aug",
+    "distortions": [
+     "jpeg"
+    ],
+    "symptom": "Misclassified images show blocking/ringing artifacts; jpeg cluster in the report.",
+    "cause": "Model never saw compression artifacts; 8x8 block edges shift its low-level features.",
+    "fix": "Re-encode a fraction of training images as JPEG at a random quality before ToTensor.",
+    "code": "import io, random\nfrom PIL import Image\nfrom torchvision import transforms\n\nclass RandomJPEG:\n    def __init__(self, quality_range=(20, 80), p=0.3):\n        self.quality_range, self.p = quality_range, p\n    def __call__(self, img):\n        if random.random() > self.p:\n            return img\n        buf = io.BytesIO()\n        img.save(buf, format=\"JPEG\", quality=random.randint(*self.quality_range))\n        buf.seek(0)\n        return Image.open(buf).convert(\"RGB\")\n\ntrain_tf = transforms.Compose([RandomJPEG(), transforms.ToTensor(), transforms.Normalize((0.5, 0.5, 0.5), (0.5, 0.5, 0.5))])",
+    "expected_effect": "Higher accuracy on compressed inputs.",
+    "evidence_level": "standard",
+    "source": "standard compression augmentation; implementation written here, effect unmeasured",
+    "when": [],
+    "apply": {
+     "augment": "jpeg"
+    }
+   },
+   {
+    "id": "augmix-jsd-consistency",
+    "distortions": [
+     "blur",
+     "noise",
+     "jpeg",
+     "pixelate",
+     "mixed"
+    ],
+    "symptom": "AugMix helps only partly; predictions flip between clean and corrupted versions of one image.",
+    "cause": "Plain cross-entropy does not force consistent predictions across augmented views.",
+    "fix": "Add the Jensen-Shannon consistency loss over clean and two augmented views.",
+    "code": "import torch, torch.nn.functional as F\n\ndef jsd_consistency(logits_clean, logits_a, logits_b):\n    p = [F.softmax(l, dim=1) for l in (logits_clean, logits_a, logits_b)]\n    m = torch.clamp(sum(p) / 3, 1e-7, 1).log()\n    return sum(F.kl_div(m, pi, reduction=\"batchmean\") for pi in p) / 3\n# loss = CE(logits_clean, y) + 12 * jsd_consistency(logits_clean, logits_a, logits_b)",
+    "expected_effect": "Larger corruption-robustness gain than AugMix augmentation alone (per the paper's ablation).",
+    "evidence_level": "literature",
+    "source": "https://arxiv.org/abs/1912.02781 (AugMix, JSD consistency loss); weight 12 is the paper's CIFAR value, tune for SimpleCNN",
+    "when": [],
+    "apply": {}
+   }
+  ]
+ },
+ "recommendations": [
+  {
+   "priority": "HIGH",
+   "title": "ImageCompression with a quality range",
+   "description": "Quality level varies; one fixed setting under-covers it. ImageCompression with a quality range.",
+   "addresses": "jpeg (100.0% of failures)",
+   "impact_estimate": "Robustness across compression strengths.",
+   "card_id": "jpeg-albumentations-quality"
+  },
+  {
+   "priority": "HIGH",
+   "title": "Re-encode a fraction of training images as JPEG at a random quality before ToTensor",
+   "description": "Model never saw compression artifacts; 8x8 block edges shift its low-level features. Re-encode a fraction of training images as JPEG at a random quality before ToTensor.",
+   "addresses": "jpeg (100.0% of failures)",
+   "impact_estimate": "Higher accuracy on compressed inputs.",
+   "card_id": "jpeg-pil-roundtrip-aug"
+  },
+  {
+   "priority": "HIGH",
+   "title": "Add the Jensen-Shannon consistency loss over clean and two augmented views",
+   "description": "Plain cross-entropy does not force consistent predictions across augmented views. Add the Jensen-Shannon consistency loss over clean and two augmented views.",
+   "addresses": "jpeg (100.0% of failures)",
+   "impact_estimate": "Larger corruption-robustness gain than AugMix augmentation alone (per the paper's ablation).",
+   "card_id": "augmix-jsd-consistency"
+  },
+  {
+   "priority": "LOW",
+   "title": "Focus on High-Failure Confusion Pairs",
+   "description": "Train the model on additional data or re-weight the loss function for the top confusion pairs to reduce misclassification.",
+   "addresses": "parachute\u2192golf ball: 56, chain saw\u2192tench: 33, golf ball\u2192tench: 30",
+   "impact_estimate": "50%",
+   "card_id": ""
+  },
+  {
+   "priority": "LOW",
+   "title": "Generalize on Similar Distortion Types",
+   "description": "Apply generalization techniques to handle similar distortion types, such as focusing on the top confusion pairs and incorporating more diverse training data.",
+   "addresses": "jpeg: 386 failures (100.0%)",
+   "impact_estimate": "30%",
+   "card_id": ""
+  }
+ ]
+}
