@@ -1,0 +1,97 @@
+{
+ "fix_cards": {
+  "noise": [
+   {
+    "id": "noise-gaussian-aug",
+    "distortions": [
+     "noise"
+    ],
+    "symptom": "Misclassified images show grain/speckle; noise cluster in the report.",
+    "cause": "Model relies on high-frequency pixel patterns that noise destroys; never trained on noisy inputs.",
+    "fix": "Add random Gaussian noise to a fraction of training tensors before Normalize.",
+    "code": "import torch\nfrom torchvision import transforms\n\nclass AddGaussianNoise:\n    def __init__(self, std_range=(0.02, 0.15), p=0.3):\n        self.std_range, self.p = std_range, p\n    def __call__(self, x):  # x: float tensor in [0, 1]\n        if torch.rand(1).item() > self.p:\n            return x\n        std = torch.empty(1).uniform_(*self.std_range).item()\n        return (x + torch.randn_like(x) * std).clamp(0, 1)\n\ntrain_tf = transforms.Compose([transforms.ToTensor(), AddGaussianNoise(), transforms.Normalize((0.5, 0.5, 0.5), (0.5, 0.5, 0.5))])",
+    "expected_effect": "Higher accuracy on noisy inputs; watch clean accuracy for a small drop.",
+    "evidence_level": "standard",
+    "source": "standard noise augmentation; implementation written here, effect unmeasured",
+    "when": [],
+    "apply": {
+     "augment": "noise"
+    }
+   },
+   {
+    "id": "noise-iso-albumentations",
+    "distortions": [
+     "noise"
+    ],
+    "symptom": "Noise looks sensor-like (colour grain) rather than uniform Gaussian.",
+    "cause": "Camera-style noise differs statistically from additive Gaussian noise.",
+    "fix": "Use ISONoise (optionally with GaussNoise) in the train pipeline.",
+    "code": "import albumentations as A\nnoise_aug = A.OneOf([A.ISONoise(color_shift=(0.01, 0.05), intensity=(0.1, 0.5)), A.GaussNoise()], p=0.3)",
+    "expected_effect": "Robustness to sensor-style noise.",
+    "evidence_level": "standard",
+    "source": "Albumentations docs (explore.albumentations.ai, ISONoise); parameter names vary by version",
+    "when": [],
+    "apply": {}
+   },
+   {
+    "id": "blurpool-antialias-simplecnn",
+    "distortions": [
+     "pixelate",
+     "noise",
+     "blur"
+    ],
+    "symptom": "Predictions change under small shifts or sampling changes; pixelate/aliasing-like failures.",
+    "cause": "Max-pool with stride 2 aliases high-frequency content; the model becomes unstable to such inputs.",
+    "fix": "Replace each MaxPool2d(2,2) with dense max-pool (stride 1) followed by a fixed blur + stride-2 subsample.",
+    "code": "import torch, torch.nn as nn, torch.nn.functional as F\n\nclass BlurPool2d(nn.Module):\n    def __init__(self, channels, stride=2):\n        super().__init__()\n        k = torch.tensor([1., 2., 1.]); k = k[:, None] * k[None, :]; k = k / k.sum()\n        self.register_buffer(\"kernel\", k[None, None].repeat(channels, 1, 1, 1))\n        self.stride, self.channels = stride, channels\n    def forward(self, x):\n        x = F.pad(x, (1, 1, 1, 1), mode=\"reflect\")\n        return F.conv2d(x, self.kernel, stride=self.stride, groups=self.channels)\n\n# SimpleCNN.__init__: self.bp1, self.bp2, self.bp3 = BlurPool2d(32), BlurPool2d(64), BlurPool2d(128)\n# forward: x = self.bp1(F.max_pool2d(F.relu(self.conv1(x)), 2, stride=1))   # 32 -> 31 -> 16\n#          x = self.bp2(F.max_pool2d(F.relu(self.conv2(x)), 2, stride=1))   # 16 -> 15 -> 8\n#          x = self.bp3(F.max_pool2d(F.relu(self.conv3(x)), 2, stride=1))   # 8 -> 7 -> 4  (fc1 unchanged)",
+    "expected_effect": "Paper reports more stable predictions and better robustness to input corruptions on ImageNet models; effect on SimpleCNN is unknown.",
+    "evidence_level": "literature",
+    "source": "https://arxiv.org/abs/1904.11486 (Zhang, ICML 2019); mapping to our distortion types is a hypothesis",
+    "when": [],
+    "apply": {}
+   }
+  ]
+ },
+ "recommendations": [
+  {
+   "priority": "HIGH",
+   "title": "Add random Gaussian noise to a fraction of training tensors before Normalize",
+   "description": "Model relies on high-frequency pixel patterns that noise destroys; never trained on noisy inputs. Add random Gaussian noise to a fraction of training tensors before Normalize.",
+   "addresses": "noise (100.0% of failures)",
+   "impact_estimate": "Higher accuracy on noisy inputs; watch clean accuracy for a small drop.",
+   "card_id": "noise-gaussian-aug"
+  },
+  {
+   "priority": "HIGH",
+   "title": "Use ISONoise (optionally with GaussNoise) in the train pipeline",
+   "description": "Camera-style noise differs statistically from additive Gaussian noise. Use ISONoise (optionally with GaussNoise) in the train pipeline.",
+   "addresses": "noise (100.0% of failures)",
+   "impact_estimate": "Robustness to sensor-style noise.",
+   "card_id": "noise-iso-albumentations"
+  },
+  {
+   "priority": "HIGH",
+   "title": "Replace each MaxPool2d(2,2) with dense max-pool (stride 1) followed by a fixed blur + stri",
+   "description": "Max-pool with stride 2 aliases high-frequency content; the model becomes unstable to such inputs. Replace each MaxPool2d(2,2) with dense max-pool (stride 1) followed by a fixed blur + stride-2 subsample.",
+   "addresses": "noise (100.0% of failures)",
+   "impact_estimate": "Paper reports more stable predictions and better robustness to input corruptions on ImageNet models; effect on SimpleCNN is unknown.",
+   "card_id": "blurpool-antialias-simplecnn"
+  },
+  {
+   "priority": "LOW",
+   "title": "Focus on Top Confusion Pairs",
+   "description": "Train on additional examples of the top confusion pairs to improve classification accuracy.",
+   "addresses": "gas pump\u2192chain saw: 51, tench\u2192chain saw: 41, golf ball\u2192tench: 35, English springer\u2192chain saw: 30, French horn\u2192chain saw: 30, cassette player\u2192chain saw: 29, parachute\u2192chain saw: 25, church\u2192French horn: 25, cassette player\u2192garbage truck: 24, parachute\u2192tench: 24",
+   "impact_estimate": "20%",
+   "card_id": ""
+  },
+  {
+   "priority": "LOW",
+   "title": "Investigate Other Confusion Pairs",
+   "description": "Analyze and potentially add more examples for other confusion pairs such as 'tench\u2192tench', 'golf ball\u2192English springer', and 'French horn\u2192English springer'.",
+   "addresses": "tench\u2192tench: 41, golf ball\u2192English springer: 30, French horn\u2192English springer: 30",
+   "impact_estimate": "10%",
+   "card_id": ""
+  }
+ ]
+}

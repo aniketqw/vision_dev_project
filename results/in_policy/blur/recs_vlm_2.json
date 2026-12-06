@@ -1,0 +1,97 @@
+{
+ "fix_cards": {
+  "blur": [
+   {
+    "id": "blur-gaussian-aug-torchvision",
+    "distortions": [
+     "blur"
+    ],
+    "symptom": "Misclassified images are soft/out of focus; blur cluster dominates the report.",
+    "cause": "Training set has only sharp CIFAR-10 images, so edge/texture filters are never exposed to blur.",
+    "fix": "Randomly blur a fraction of TRAIN images only; keep the validation transform clean.",
+    "code": "from torchvision import transforms\ntrain_tf = transforms.Compose([\n    transforms.RandomApply([transforms.GaussianBlur(kernel_size=3, sigma=(0.1, 1.5))], p=0.3),\n    transforms.ToTensor(),\n    transforms.Normalize((0.5, 0.5, 0.5), (0.5, 0.5, 0.5)),\n])\n# in setup_data_loaders: datasets.CIFAR10(..., train=True, transform=train_tf)",
+    "expected_effect": "Higher accuracy on blurred inputs; small or no change on clean accuracy.",
+    "evidence_level": "standard",
+    "source": "torchvision.transforms.GaussianBlur (torchvision docs); effect unmeasured here",
+    "when": [],
+    "apply": {
+     "augment": "blur"
+    }
+   },
+   {
+    "id": "blur-albumentations-multi",
+    "distortions": [
+     "blur"
+    ],
+    "symptom": "Blur failures include motion/defocus style blur, not only Gaussian.",
+    "cause": "A single blur type does not cover the blur varieties in the data.",
+    "fix": "Use a OneOf of several blur transforms.",
+    "code": "import albumentations as A\nblur_aug = A.OneOf([A.GaussianBlur(blur_limit=(3, 5)), A.MotionBlur(blur_limit=5), A.Defocus(radius=(1, 3))], p=0.3)\n# apply on numpy HWC uint8 images: img = blur_aug(image=img)[\"image\"]",
+    "expected_effect": "Broader blur robustness than a single Gaussian blur.",
+    "evidence_level": "standard",
+    "source": "Albumentations documentation (albumentations.ai); transform argument names vary by version, check installed version",
+    "when": [],
+    "apply": {}
+   },
+   {
+    "id": "blurpool-antialias-simplecnn",
+    "distortions": [
+     "pixelate",
+     "noise",
+     "blur"
+    ],
+    "symptom": "Predictions change under small shifts or sampling changes; pixelate/aliasing-like failures.",
+    "cause": "Max-pool with stride 2 aliases high-frequency content; the model becomes unstable to such inputs.",
+    "fix": "Replace each MaxPool2d(2,2) with dense max-pool (stride 1) followed by a fixed blur + stride-2 subsample.",
+    "code": "import torch, torch.nn as nn, torch.nn.functional as F\n\nclass BlurPool2d(nn.Module):\n    def __init__(self, channels, stride=2):\n        super().__init__()\n        k = torch.tensor([1., 2., 1.]); k = k[:, None] * k[None, :]; k = k / k.sum()\n        self.register_buffer(\"kernel\", k[None, None].repeat(channels, 1, 1, 1))\n        self.stride, self.channels = stride, channels\n    def forward(self, x):\n        x = F.pad(x, (1, 1, 1, 1), mode=\"reflect\")\n        return F.conv2d(x, self.kernel, stride=self.stride, groups=self.channels)\n\n# SimpleCNN.__init__: self.bp1, self.bp2, self.bp3 = BlurPool2d(32), BlurPool2d(64), BlurPool2d(128)\n# forward: x = self.bp1(F.max_pool2d(F.relu(self.conv1(x)), 2, stride=1))   # 32 -> 31 -> 16\n#          x = self.bp2(F.max_pool2d(F.relu(self.conv2(x)), 2, stride=1))   # 16 -> 15 -> 8\n#          x = self.bp3(F.max_pool2d(F.relu(self.conv3(x)), 2, stride=1))   # 8 -> 7 -> 4  (fc1 unchanged)",
+    "expected_effect": "Paper reports more stable predictions and better robustness to input corruptions on ImageNet models; effect on SimpleCNN is unknown.",
+    "evidence_level": "literature",
+    "source": "https://arxiv.org/abs/1904.11486 (Zhang, ICML 2019); mapping to our distortion types is a hypothesis",
+    "when": [],
+    "apply": {}
+   }
+  ]
+ },
+ "recommendations": [
+  {
+   "priority": "HIGH",
+   "title": "Randomly blur a fraction of TRAIN images only; keep the validation transform clean",
+   "description": "Training set has only sharp CIFAR-10 images, so edge/texture filters are never exposed to blur. Randomly blur a fraction of TRAIN images only; keep the validation transform clean.",
+   "addresses": "blur (100.0% of failures)",
+   "impact_estimate": "Higher accuracy on blurred inputs; small or no change on clean accuracy.",
+   "card_id": "blur-gaussian-aug-torchvision"
+  },
+  {
+   "priority": "HIGH",
+   "title": "Use a OneOf of several blur transforms",
+   "description": "A single blur type does not cover the blur varieties in the data. Use a OneOf of several blur transforms.",
+   "addresses": "blur (100.0% of failures)",
+   "impact_estimate": "Broader blur robustness than a single Gaussian blur.",
+   "card_id": "blur-albumentations-multi"
+  },
+  {
+   "priority": "HIGH",
+   "title": "Replace each MaxPool2d(2,2) with dense max-pool (stride 1) followed by a fixed blur + stri",
+   "description": "Max-pool with stride 2 aliases high-frequency content; the model becomes unstable to such inputs. Replace each MaxPool2d(2,2) with dense max-pool (stride 1) followed by a fixed blur + stride-2 subsample.",
+   "addresses": "blur (100.0% of failures)",
+   "impact_estimate": "Paper reports more stable predictions and better robustness to input corruptions on ImageNet models; effect on SimpleCNN is unknown.",
+   "card_id": "blurpool-antialias-simplecnn"
+  },
+  {
+   "priority": "LOW",
+   "title": "Focus on Confusion Pairs",
+   "description": "Investigate and possibly retrain on the specific confusion pairs identified, such as 'garbage truck\u2192golf ball'.",
+   "addresses": "Top Confusion Pairs",
+   "impact_estimate": "10%",
+   "card_id": ""
+  },
+  {
+   "priority": "LOW",
+   "title": "General Model Improvement",
+   "description": "Consider retraining the model with a larger dataset or more epochs to improve overall performance.",
+   "addresses": "General",
+   "impact_estimate": "5%",
+   "card_id": ""
+  }
+ ]
+}

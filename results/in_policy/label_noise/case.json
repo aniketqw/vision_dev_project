@@ -1,0 +1,12 @@
+{
+ "case": "label_noise",
+ "fault": "label_noise",
+ "base_case": "label_noise",
+ "instance": 0,
+ "dataset": "imagenette128",
+ "epochs": 12,
+ "train_n": 7500,
+ "dev_fault": null,
+ "label_noise": 0.3,
+ "patch": false
+}

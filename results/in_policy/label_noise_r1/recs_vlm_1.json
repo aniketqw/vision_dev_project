@@ -1,0 +1,108 @@
+{
+ "fix_cards": {
+  "none": [
+   {
+    "id": "none-train-longer-cosine",
+    "distortions": [
+     "none"
+    ],
+    "symptom": "Overall accuracy is low (for example under 75%) and the top confusion pairs are semantically close classes.",
+    "cause": "A very short run (a few epochs) leaves the model underfit; clean failures shrink with more training.",
+    "fix": "Train for 20+ epochs with a cosine learning-rate schedule.",
+    "code": "import torch\nepochs = 20\noptimizer = torch.optim.SGD(model.parameters(), lr=0.05, momentum=0.9, weight_decay=5e-4)\nscheduler = torch.optim.lr_scheduler.CosineAnnealingLR(optimizer, T_max=epochs)\n# call scheduler.step() once per epoch after the training loop",
+    "expected_effect": "Large gain in clean accuracy when the run was short.",
+    "evidence_level": "standard",
+    "source": "standard training practice; effect unmeasured here",
+    "when": [
+     "undertrained"
+    ],
+    "apply": {
+     "epochs": 15,
+     "cosine": true
+    }
+   },
+   {
+    "id": "none-bn-wider-cnn",
+    "distortions": [
+     "none"
+    ],
+    "symptom": "Accuracy plateaus low and clean failures are spread over many classes; the network is small and has no normalisation.",
+    "cause": "Three narrow conv layers without BatchNorm train slowly and have limited capacity for 10 classes.",
+    "fix": "Use a wider CNN (64-128-256 channels) with BatchNorm2d after each conv.",
+    "code": "import torch.nn as nn\ndef block(i, o):\n    return nn.Sequential(nn.Conv2d(i, o, 3, padding=1), nn.BatchNorm2d(o), nn.ReLU(), nn.MaxPool2d(2))\nmodel = nn.Sequential(block(3, 64), block(64, 128), block(128, 256), nn.Flatten(),\n                      nn.Linear(256 * 4 * 4, 256), nn.ReLU(), nn.Dropout(0.5), nn.Linear(256, 10))",
+    "expected_effect": "Faster convergence and higher clean accuracy.",
+    "evidence_level": "standard",
+    "source": "standard CNN practice (BatchNorm, wider layers); effect unmeasured here",
+    "when": [
+     "undertrained",
+     "low_accuracy"
+    ],
+    "apply": {
+     "batchnorm": true,
+     "width": 2.0
+    }
+   },
+   {
+    "id": "none-label-smoothing",
+    "distortions": [
+     "none"
+    ],
+    "symptom": "Wrong predictions are made with high confidence on ambiguous or possibly mislabeled images.",
+    "cause": "Hard one-hot targets push the model to be overconfident on classes it cannot tell apart.",
+    "fix": "Use label smoothing in the loss.",
+    "code": "import torch.nn as nn\ncriterion = nn.CrossEntropyLoss(label_smoothing=0.1)",
+    "expected_effect": "Better calibration; small accuracy change.",
+    "evidence_level": "standard",
+    "source": "torch.nn.CrossEntropyLoss label_smoothing argument (PyTorch docs); effect unmeasured here",
+    "when": [
+     "overfitting"
+    ],
+    "apply": {
+     "label_smoothing": 0.1
+    }
+   }
+  ]
+ },
+ "recommendations": [
+  {
+   "priority": "HIGH",
+   "title": "Train for 20+ epochs with a cosine learning-rate schedule",
+   "description": "A very short run (a few epochs) leaves the model underfit; clean failures shrink with more training. Train for 20+ epochs with a cosine learning-rate schedule.",
+   "addresses": "none (100.0% of failures)",
+   "impact_estimate": "Large gain in clean accuracy when the run was short.",
+   "card_id": "none-train-longer-cosine"
+  },
+  {
+   "priority": "HIGH",
+   "title": "Use label smoothing in the loss",
+   "description": "Hard one-hot targets push the model to be overconfident on classes it cannot tell apart. Use label smoothing in the loss.",
+   "addresses": "none (100.0% of failures)",
+   "impact_estimate": "Better calibration; small accuracy change.",
+   "card_id": "none-label-smoothing"
+  },
+  {
+   "priority": "HIGH",
+   "title": "Use a wider CNN (64-128-256 channels) with BatchNorm2d after each conv",
+   "description": "Three narrow conv layers without BatchNorm train slowly and have limited capacity for 10 classes. Use a wider CNN (64-128-256 channels) with BatchNorm2d after each conv.",
+   "addresses": "none (100.0% of failures)",
+   "impact_estimate": "Faster convergence and higher clean accuracy.",
+   "card_id": "none-bn-wider-cnn"
+  },
+  {
+   "priority": "LOW",
+   "title": "Address confusion between 'tench' and 'golf ball'",
+   "description": "Focus on improving the model's ability to distinguish between 'tench' and 'golf ball' by enhancing the features that differentiate these two classes.",
+   "addresses": "tench\u2192golf ball: 32",
+   "impact_estimate": "10%",
+   "card_id": ""
+  },
+  {
+   "priority": "LOW",
+   "title": "Address confusion between 'tench' and 'chain saw'",
+   "description": "Enhance the model's ability to differentiate between 'tench' and 'chain saw' by focusing on the unique features of each class.",
+   "addresses": "tench\u2192chain saw: 26",
+   "impact_estimate": "10%",
+   "card_id": ""
+  }
+ ]
+}

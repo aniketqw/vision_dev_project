@@ -1,0 +1,12 @@
+{
+ "case": "cast_r1",
+ "fault": "cast",
+ "base_case": "cast",
+ "instance": 1,
+ "dataset": "imagenette128",
+ "epochs": 12,
+ "train_n": 7500,
+ "dev_fault": "cast",
+ "label_noise": 0.0,
+ "patch": false
+}
