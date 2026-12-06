@@ -178,6 +178,7 @@ Tables are rebuilt from `results/` by `make figures`; [`paper/main.pdf`](paper/m
 | E3 [`results/e3b_summary`](results/e3b_summary/summary.md) | does the VLM choose better than rules? | over 18 cases (6 fault types x 3 instances, 486 trained runs): mean first-choice gain rules +7.8 [+4.5, +11.3], VLM +7.0 [+3.7, +10.5], fixed recipe -3.6; acting on the diagnosis beats the fixed recipe by +11.5 [+6.7, +16.2]; the VLM is **not distinguishable** from rules (-0.8 [-2.3, +0.1]) and sometimes picks an unrelated card when sampled |
 | E4 [`results/e3b_summary`](results/e3b_summary/summary.md) | does diagnosis reduce experiments? | 62 runs against 86 for a fixed sweep (28% fewer, 95% interval 2% to 53%): positive, but below the 30% target; worse than the sweep on label noise; no library card reaches the target in 4 of 18 cases |
 | E6 [`results/e6_cifar100`](results/e6_cifar100/summary.md) | does the E1 attribution hold on CIFAR-100? | partly: duration is still the largest step (+10.5) and widening alone is small (-0.5), but **BatchNorm hurts (-6.6)** and the full recipe ends 1.7 points below the 3-epoch baseline; training loss is higher with BatchNorm (slower optimisation, cause not isolated) |
+| E7 [`results/in_summary`](results/in_summary/summary.md) | does the VLM help when it can see (Imagenette 128 px, 18 cases incl. 6 visual faults)? | **no**: VLM minus rules is -0.1 points over all cases (interval -0.6 to +0.3) and +0.4 on the visual cases (-0.0 to +0.9); neither policy picks the brightness, colour-jitter or erasing card (best card +7 to +23 points), a hand-written dark-input rule does (+7.1 on visual cases). In 63% of the VLM diagnoses the recommendation step fell back to rules. |
 | E5 [`results/e5_tagger`](results/e5_tagger/summary.md) | tagger precision, recall, exact-set | precision 0.96-0.99, recall 0.90-0.95 on injected faults, exact-set match 0.97 single / 0.73 mixed; synthetic faults only |
 
 Run `python scripts/analyze_e3b.py --runs results/e3b_policy` and `make figures` to rebuild the E3/E4 numbers and the paper tables from the stored result files.
@@ -211,7 +212,7 @@ cards (training length, capacity, label audit).
 - Card ranking uses tag, evidence level, word overlap and training-curve signals, not embeddings. The VLM's own choice
   of card is not what ranks them.
 - Most cards are standard techniques whose effect was not measured on your model. Evidence levels: `literature` (source
-  checked), `standard` (common practice), `hypothesis` (our reasoning). Only the eight executable cards were scored (E3/E4 outcome table).
+  checked), `standard` (common practice), `hypothesis` (our reasoning). Only the eleven executable cards were scored (E3/E4 outcome table).
 - `improve` handles plain chains of convolutions. Models with skip connections (ResNet) or grouped convolutions get
   the training changes and BatchNorm where missing, but are not widened. It trains on CIFAR-10 and starts the
   improved model from fresh weights.
