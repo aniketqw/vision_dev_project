@@ -188,17 +188,40 @@ Finally:
 """
 
 
+def _prompt_version(template: str) -> str:
+    """VISIONDEV_PROMPT_VERSION=v2: dataset-neutral wording and a general image-quality checklist (post-hoc variant used in the
+    Imagenette study; the default v1 text is the one used in every pre-registered run)."""
+    import os
+    if os.environ.get("VISIONDEV_PROMPT_VERSION", "v1") != "v2":
+        return template
+    t = template.replace("CIFAR-10 image(s), each 32×32 pixels", "image(s), each {size}×{size} pixels").replace("CIFAR-10 image(s)", "image(s)")
+    t = t.replace("Does the image look clean, or is there any subtle degradation (slight blur, low contrast, odd colours) the tagger could have missed?",
+                  "Look at the whole image as a photographer would. Is the exposure normal, or is it too dark or too bright? Is the colour balance "
+                  "natural, or is there a tint? Is anything laid over the picture that is not part of the scene, such as a coloured patch, marker, text, "
+                  "watermark or border? Is there any blur or noise the tagger could have missed? Say what you see for each.")
+    t = t.replace("or model capacity", "an exposure, colour or overlay problem you noted in Step 1, or model capacity")
+    return t
+
+
+def _size_of(items: List[Dict]) -> int:
+    try:
+        return Image.open(items[0]["path"]).size[0]
+    except Exception:
+        return 32
+
+
 def build_turn1_messages(items: List[Dict], dist_type: str) -> List[List[HumanMessage]]:
     """
     One Turn 1 message per image. Sending several images in one call made the VLM
     repeat the same description for all of them, so each image is observed alone.
     """
-    template = _NONE_TURN1_PROMPT if dist_type == NONE_TAG else _TURN1_PROMPT
+    template = _prompt_version(_NONE_TURN1_PROMPT if dist_type == NONE_TAG else _TURN1_PROMPT)
     template = template.split("Finally:")[0].rstrip()   # drop the cross-image summary
     messages = []
     for i, item in enumerate(items, 1):
         text = template.format(
             n_images        = 1,
+            size            = _size_of([item]),
             distortion_type = dist_type,
             image_roles     = _image_roles_str([item]).replace("Image 1:", f"Image {i}:", 1),
         ).replace("Image 1, Image 2 …", f"Image {i}")
@@ -280,8 +303,9 @@ def build_turn2_message(
     else:
         tool_block = ""
 
-    template = _NONE_TURN2_PROMPT if dist_type == NONE_TAG else _TURN2_PROMPT
+    template = _prompt_version(_NONE_TURN2_PROMPT if dist_type == NONE_TAG else _TURN2_PROMPT)
     text = template.format(
+        size                = _size_of(items),
         turn1_output        = turn1_output.strip(),
         rag_context         = rag_context,
         tool_results_block  = tool_block,
