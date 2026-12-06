@@ -36,6 +36,27 @@ from ..log import logger
 LAST: Dict = {"source": "fallback", "attempts": 0}
 
 
+def _lenient_recommendations(text: str) -> RecommendationList:
+    """Accept what a 7B model usually gets right but the strict parser rejects: code fences, a bare list,
+    lower-case priority, and missing optional prose fields (filled with empty text; card_id is never invented)."""
+    import json
+    import re
+    t = re.sub(r"^```(?:json)?\s*|\s*```\s*$", "", text.strip())
+    m = re.search(r"[\[{].*[\]}]", t, re.S)
+    obj = json.loads(m.group(0) if m else t)
+    items = obj.get("recommendations") if isinstance(obj, dict) else obj
+    if not isinstance(items, list) or not items or not all(isinstance(i, dict) for i in items):
+        raise ValueError("no recommendation list")
+    out = []
+    for i in items:
+        pr = str(i.get("priority", "MEDIUM")).upper()
+        out.append({"priority": pr if pr in ("HIGH", "MEDIUM", "LOW") else "MEDIUM",
+                    "title": str(i.get("title") or i.get("card_id") or "recommendation"),
+                    "description": str(i.get("description", "")), "addresses": str(i.get("addresses", "")),
+                    "impact_estimate": str(i.get("impact_estimate", "")), "card_id": str(i.get("card_id", "") or "")})
+    return RecommendationList(recommendations=out)
+
+
 def generate_dynamic_recommendations(
     llm,
     mc_stats:    Dict,
@@ -82,7 +103,10 @@ def generate_dynamic_recommendations(
                 candidates.append(m.group(0))
             for text in candidates:
                 try:
-                    parsed: RecommendationList = rec_parser.parse(text)
+                    try:
+                        parsed: RecommendationList = rec_parser.parse(text)
+                    except Exception:
+                        parsed = _lenient_recommendations(text)
                     recs = _ground_recommendations([r.model_dump() for r in parsed.recommendations], fix_cards, mc_stats)
                     logger.info(f"  [renderer] {len(recs)} recommendations parsed (attempt {attempt}).")
                     LAST["source"], LAST["attempts"] = "vlm", attempt

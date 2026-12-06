@@ -69,3 +69,10 @@ def test_recommendation_retry_after_the_model_echoes_its_schema(monkeypatch):
     cards = {"none": [{"id": "none-crop-flip-aug", "distortions": ["none"], "symptom": "s", "cause": "c", "fix": "f", "code": "", "expected_effect": "e", "source": "s", "when": [], "evidence_level": "standard", "apply": {"augment": "cropflip"}}]}
     recs = renderer.generate_dynamic_recommendations(llm=None, mc_stats=stats, root_causes={"none": "pose"}, fix_cards=cards)
     assert renderer.LAST["source"] == "vlm" and renderer.LAST["attempts"] == 2 and recs[0]["card_id"] == "none-crop-flip-aug"
+
+
+def test_lenient_recommendation_parser_accepts_fenced_json_and_missing_fields():
+    from visiondev.diagnosis.renderer import _lenient_recommendations
+    out = _lenient_recommendations('```json\n{"recommendations": [{"priority": "high", "title": "x", "card_id": "none-a"}]}\n```')
+    r = out.recommendations[0]
+    assert r.priority == "HIGH" and r.card_id == "none-a" and r.impact_estimate == ""
