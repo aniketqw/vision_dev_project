@@ -32,6 +32,10 @@ from ..log import logger
 
 # ── dynamic recommendations ────────────────────────────────────────────────────
 
+# Where the last recommendation list came from: 'vlm' (parsed model output) or 'fallback' (data-driven cards); read by the pipeline.
+LAST: Dict = {"source": "fallback", "attempts": 0}
+
+
 def generate_dynamic_recommendations(
     llm,
     mc_stats:    Dict,
@@ -59,33 +63,34 @@ def generate_dynamic_recommendations(
         rec_parser          = None
         format_instructions = ""
 
+    LAST["source"] = "fallback"
     try:
         rec_llm  = build_rec_llm(model_name, port)
         cand_txt = format_candidates(fix_cards) if fix_cards else ""
-        msgs     = build_recommendations_message(mc_stats, root_causes, format_instructions, cand_txt)
-        raw_resp = (rec_llm | StrOutputParser()).invoke(msgs).strip()
-
-        if rec_parser is not None:
-            try:
-                parsed: RecommendationList = rec_parser.parse(raw_resp)
-                recs = _ground_recommendations([r.model_dump() for r in parsed.recommendations], fix_cards, mc_stats)
-                logger.info(f"  [renderer] {len(recs)} recommendations parsed (Pydantic).")
-                return recs
-            except Exception as parse_exc:
-                logger.warning(f"  [renderer] Pydantic parse failed: {parse_exc}")
-
-        # The 7B model sometimes echoes the JSON schema instead of an answer, or wraps JSON in prose: try the
-        # first JSON object, then fall back to data-driven recommendations (never dump raw text into the report).
-        if rec_parser is not None:
-            import re
+        import re
+        for attempt in range(1, 4):                      # the 7B model often echoes the JSON schema: ask again, up to 3 times
+            fi = format_instructions if attempt == 1 else (
+                format_instructions + "\n\nIMPORTANT: reply with ONLY a JSON object that contains your own recommendations "
+                "(a \"recommendations\" list filled with real values). Do NOT repeat or describe the schema.")
+            msgs     = build_recommendations_message(mc_stats, root_causes, fi, cand_txt)
+            raw_resp = (rec_llm | StrOutputParser()).invoke(msgs).strip()
+            if rec_parser is None:
+                break
+            candidates = [raw_resp]
             m = re.search(r"\{.*\}", raw_resp, re.S)
             if m and '"$defs"' not in m.group(0) and '"properties"' not in m.group(0):
+                candidates.append(m.group(0))
+            for text in candidates:
                 try:
-                    parsed = rec_parser.parse(m.group(0))
-                    return _ground_recommendations([r.model_dump() for r in parsed.recommendations], fix_cards, mc_stats)
-                except Exception:
-                    pass
-        logger.warning("  [renderer] Recommendation output was not usable; using data-driven fallback.")
+                    parsed: RecommendationList = rec_parser.parse(text)
+                    recs = _ground_recommendations([r.model_dump() for r in parsed.recommendations], fix_cards, mc_stats)
+                    logger.info(f"  [renderer] {len(recs)} recommendations parsed (attempt {attempt}).")
+                    LAST["source"], LAST["attempts"] = "vlm", attempt
+                    return recs
+                except Exception as parse_exc:
+                    last_exc = parse_exc
+            logger.warning(f"  [renderer] Recommendation attempt {attempt} not usable: {str(last_exc)[:120]}")
+        logger.warning("  [renderer] Recommendation output was not usable after 3 attempts; using data-driven fallback.")
         return _fallback_recommendations(mc_stats, fix_cards)
 
     except Exception as exc:

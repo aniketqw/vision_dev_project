@@ -50,13 +50,14 @@ if __name__ == "__main__":
         shutil.copy(run / "recommendations.json", run / "recs_rules.json")
         rules = choose(run)
         rs, mean = stats_choice(run, rules)
-        vlm_runs = []
+        vlm_runs, srcs = [], []
         for k in range(a.vlm_repeats):
             diagnose(run, DiagnosisConfig(use_vlm=True, vlm_port=a.vlm_port, vlm_model=a.vlm_model, rag=True, server_timeout=30))
             shutil.copy(run / "recommendations.json", run / ("recs_vlm.json" if k == 0 else f"recs_vlm_{k}.json"))
             shutil.copy(run / "report.md", run / ("report_vlm.md" if k == 0 else f"report_vlm_{k}.md"))
             vlm_runs.append(choose(run))
+            srcs.append(json.loads((run / "recommendations.json").read_text()).get("recommendation_source"))
         rows[run.name] = {"fault": case["fault"], "rules": rules, "rules_stats": rs, "input_mean": mean, "vlm": vlm_runs[0],
-                          "vlm_runs": vlm_runs, "fixed": FIXED}
-        print(run.name, {k: v for k, v in rows[run.name].items() if k in ("rules", "rules_stats", "vlm_runs")}, flush=True)
+                          "vlm_runs": vlm_runs, "vlm_sources": srcs, "fixed": FIXED}
+        print(run.name, {k: v for k, v in rows[run.name].items() if k in ("rules", "rules_stats", "vlm_runs", "vlm_sources")}, flush=True)
         f.write_text(json.dumps(rows, indent=1))

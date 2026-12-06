@@ -44,13 +44,14 @@ if __name__ == "__main__":
         diagnose(run, DiagnosisConfig(use_vlm=False, rag=True))
         shutil.copy(run / "recommendations.json", run / "recs_rules.json")
         rules = choose(run)
-        vlm_runs = []
+        vlm_runs, srcs = [], []
         for k in range(a.vlm_repeats):
             diagnose(run, DiagnosisConfig(use_vlm=True, vlm_port=a.vlm_port, vlm_model=a.vlm_model, rag=True, server_timeout=30))
             shutil.copy(run / "recommendations.json", run / ("recs_vlm.json" if k == 0 else f"recs_vlm_{k}.json"))
             vlm_runs.append(choose(run))
+            srcs.append(json.loads((run / "recommendations.json").read_text()).get("recommendation_source"))
         vlm = vlm_runs[0]
-        rows[run.name] = {"fault": case["fault"], "rules": rules, "vlm": vlm, "vlm_runs": vlm_runs, "fixed": FIXED,
+        rows[run.name] = {"fault": case["fault"], "rules": rules, "vlm": vlm, "vlm_runs": vlm_runs, "vlm_sources": srcs, "fixed": FIXED,
                           "differ": rules != vlm}
         print(run.name, rows[run.name], flush=True)
         (out / "policy_choices.json").write_text(json.dumps(rows, indent=1))

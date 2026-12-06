@@ -55,3 +55,17 @@ def test_visual_signals_ignore_negated_mentions():
     assert visual_signals("A bluish tint covers every image, and a coloured square sits in the corner.") == {"colour_cast", "overlay"}
     assert visual_signals("Exposure is normal, there is no tint and no overlay or watermark; the colour balance is natural.") == set()
     assert visual_signals("") == set()
+
+
+def test_recommendation_retry_after_the_model_echoes_its_schema(monkeypatch):
+    import json
+    from langchain_core.runnables import RunnableLambda
+    from visiondev.diagnosis import renderer
+    answers = iter(['{"$defs": {"Recommendation": {}}, "properties": {"recommendations": {}}}',
+                    json.dumps({"recommendations": [{"priority": "HIGH", "title": "t", "description": "d", "addresses": "none (100% of failures)",
+                                                      "impact_estimate": "x", "card_id": "none-crop-flip-aug"}]})])
+    monkeypatch.setattr(renderer, "build_rec_llm", lambda *a, **k: RunnableLambda(lambda _m: next(answers)))
+    stats = {"n_misclassified": 10, "by_distortion": {"none": {"count": 10, "top_pairs": [], "avg_confidence": 0.0, "top_classes": []}}}
+    cards = {"none": [{"id": "none-crop-flip-aug", "distortions": ["none"], "symptom": "s", "cause": "c", "fix": "f", "code": "", "expected_effect": "e", "source": "s", "when": [], "evidence_level": "standard", "apply": {"augment": "cropflip"}}]}
+    recs = renderer.generate_dynamic_recommendations(llm=None, mc_stats=stats, root_causes={"none": "pose"}, fix_cards=cards)
+    assert renderer.LAST["source"] == "vlm" and renderer.LAST["attempts"] == 2 and recs[0]["card_id"] == "none-crop-flip-aug"
