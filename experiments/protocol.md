@@ -132,3 +132,14 @@ checklist (exposure, colour balance, anything overlaid on the picture, blur, noi
 categories in the step-2 list. It is run on all 18 cases (3 VLM runs each, temperature 0.5) with the same outcome table. v1 remains the
 pre-registered result and is reported first; v2 is a post-hoc sensitivity analysis and is labelled as such, including the fact that
 its checklist names categories that overlap with the injected faults.
+
+## Addendum 3c (written 2026-12-06, before the run it describes): visual signals in retrieval, post hoc
+With prompt v2 the VLM states, for the dark images, that they are underexposed, but the retrieved candidate set did not change:
+retrieval ranks cards mostly by training-curve signals (+1.5 for a matching `when` tag), evidence level and word overlap (at most
++1.0), so no wording of the VLM's text can lift a card without a signal tag into the top three. A third variant ("v3": prompt v2
+plus visual signals) lets the VLM's stated conclusion (root cause, shared pattern, what misled the model) count as a signal when it
+positively names an exposure problem, a colour cast or an overlay, using a small lexicon of photographic terms with a negation
+guard (`visiondev.diagnosis.fixkb.visual_signals`, tested). The three new cards carry the matching `when` tags; the training-curve
+signals and every other card are unchanged, so v1 results are not affected. Same 18 cases, same outcome table, 3 VLM runs per case at
+temperature 0.5. v1 stays the pre-registered result; v2 (prompt only) isolates the prompt; v3 is a post-hoc design change made after
+seeing v1 and v2, and says so.

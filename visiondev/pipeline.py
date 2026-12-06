@@ -32,6 +32,7 @@ class DiagnosisConfig:
     rag: bool = False               # retrieve fix cards per failure bucket and ground the recommendations in them
     memory: bool = False            # cross-run failure memory (needs several runs in the parent folder)
     tool_trace: bool = True         # include the verification tool results in the report
+    visual_signals: bool = False    # post hoc: the VLM's stated visual findings (dark, tint, overlay) also boost matching cards (env VISIONDEV_VISUAL_SIGNALS=1)
 
 
 def _latest(folder: Path, pattern: str) -> Path:
@@ -95,6 +96,16 @@ def diagnose(run_dir: Union[str, Path], config: Optional[DiagnosisConfig] = None
     if cfg.rag:
         from .diagnosis.fixkb import retrieve, training_signals
         signals = training_signals(training)
+        import os
+        if cfg.visual_signals or os.environ.get("VISIONDEV_VISUAL_SIGNALS") == "1":
+            from .diagnosis.fixkb import visual_signals
+            so = [states[t].structured_output for t in states if states[t].structured_output]
+            said = " ".join(" ".join([getattr(o, "root_cause", ""), getattr(o, "shared_failure_pattern", ""),
+                                      getattr(o, "what_misled_the_model", "")]) for o in so) or \
+                " ".join(s.hypothesis_text for s in states.values() if s.hypothesis_text)
+            vs = visual_signals(said)
+            logger.info(f"Visual signals stated by the VLM: {sorted(vs) or 'none'}")
+            signals = signals | vs
         logger.info(f"Training signals: {sorted(signals) or 'none'}")
         by_dist = mc_stats.get("by_distortion", {})
         fix_cards = {}

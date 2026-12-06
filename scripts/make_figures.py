@@ -158,6 +158,60 @@ def e6():
                                   ("Both", STEPS[4]), ("All", "everything (a5 - a0)"))))
 
 
+def e7():
+    f = R / "in_summary/summary.json"
+    if not f.exists():
+        return
+    d = json.loads(f.read_text())
+    s, per = d["summary"], d["per_case"]
+    v2f = R / "in_summary_v2/summary.json"
+    v2 = json.loads(v2f.read_text()) if v2f.exists() else None
+    tg = json.loads((R / "in_tagger/eval.json").read_text())
+    w("e7_tagger_table.tex", "\n".join(f"{k} & {v['precision']:.3f} & {v['recall']:.3f} & {v['f1']:.3f} \\\\" for k, v in tg["per_fault"].items()))
+    mac = [f"\\newcommand{{\\esevenTagClean}}{{{100 * tg['clean_specificity']:.1f}}}\\newcommand{{\\esevenTagSingle}}{{{100 * tg['exact_set_match']['single']:.1f}}}"
+           f"\\newcommand{{\\esevenTagMixed}}{{{100 * tg['exact_set_match']['mixed']:.1f}}}"]
+    faults = list(s["by_fault"])
+    order = ["undertrained", "overfitting", "label_noise", "blur", "noise", "jpeg", "patch", "dark", "cast"]
+    faults = [f for f in order if f in faults]
+    rows = []
+    for ft in faults:
+        b = s["by_fault"][ft]
+        v2cell = "--"
+        if v2:
+            cs = [c for c, r in v2["per_case"].items() if r["fault"] == ft]
+            v2cell = sgn(np.mean([v2["per_case"][c]["vlm"] for c in cs]))
+        rows.append(f"{ft.replace('_', ' ')} & {sgn(b['rules'])} & {sgn(b['rules_stats'])} & {sgn(b['vlm'])} & {v2cell} & {sgn(b['fixed'])} & {sgn(b['best'])} \\\\")
+    w("e7_table.tex", "\n".join(rows))
+    names = {"vlm-rules": "VLM $-$ rules", "vlm-rules_stats": "VLM $-$ rules+stats", "rules-fixed": "rules $-$ fixed", "rules_stats-rules": "rules+stats $-$ rules"}
+    rows = []
+    for sub, label in (("all", "all 18"), ("visual", "visual-fault 6"), ("other", "other 12")):
+        for k, nm in names.items():
+            v = s["pairs"][sub][k]
+            rows.append(f"{label} & {nm} & {sgn(v['mean'], 2)} & [{sgn(v['lo'], 2)}, {sgn(v['hi'], 2)}] & {v['verdict']} \\\\")
+    w("e7_pairs_table.tex", "\n".join(rows))
+    for sub, nm in (("all", "All"), ("visual", "Vis"), ("other", "Oth")):
+        for p_, pn in (("rules", "Rules"), ("rules_stats", "Stats"), ("vlm", "Vlm"), ("fixed", "Fixed")):
+            m_, lo, hi = s["mean_gain"][sub][p_]
+            mac.append(f"\\newcommand{{\\eseven{nm}{pn}}}{{{sgn(m_)}}}\\newcommand{{\\eseven{nm}{pn}Lo}}{{{sgn(lo)}}}\\newcommand{{\\eseven{nm}{pn}Hi}}{{{sgn(hi)}}}")
+        for k, kn in (("vlm-rules", "VlmRules"), ("vlm-rules_stats", "VlmStats")):
+            v = s["pairs"][sub][k]
+            mac.append(f"\\newcommand{{\\eseven{nm}{kn}}}{{{sgn(v['mean'])}}}\\newcommand{{\\eseven{nm}{kn}Lo}}{{{sgn(v['lo'])}}}\\newcommand{{\\eseven{nm}{kn}Hi}}{{{sgn(v['hi'])}}}")
+    for sub, nm in (("all", "All"), ("visual", "Vis"), ("other", "Oth")):
+        for k, kn in (("rules_vs_sweep", "RulesSweep"), ("rules_vs_sweep_random", "RulesRand")):
+            v = s["e4"][sub][k]
+            mac.append(f"\\newcommand{{\\eseven{nm}{kn}}}{{{v['reduction_pct']:.0f}}}\\newcommand{{\\eseven{nm}{kn}Lo}}{{{sgn(v['lo'], 0)}}}\\newcommand{{\\eseven{nm}{kn}Hi}}{{{sgn(v['hi'], 0)}}}")
+    mac.append(f"\\newcommand{{\\esevenReach}}{{{s['e4']['reachable_cases']}}}")
+    if v2:
+        t = v2["summary"]
+        for sub, nm in (("all", "All"), ("visual", "Vis"), ("other", "Oth")):
+            for k, kn in (("vlm-rules", "VlmRules"), ("vlm-rules_stats", "VlmStats")):
+                v = t["pairs"][sub][k]
+                mac.append(f"\\newcommand{{\\esevenvtwo{nm}{kn}}}{{{sgn(v['mean'])}}}\\newcommand{{\\esevenvtwo{nm}{kn}Lo}}{{{sgn(v['lo'])}}}\\newcommand{{\\esevenvtwo{nm}{kn}Hi}}{{{sgn(v['hi'])}}}")
+            m_, lo, hi = t["mean_gain"][sub]["vlm"]
+            mac.append(f"\\newcommand{{\\esevenvtwo{nm}Vlm}}{{{sgn(m_)}}}\\newcommand{{\\esevenvtwo{nm}VlmLo}}{{{sgn(lo)}}}\\newcommand{{\\esevenvtwo{nm}VlmHi}}{{{sgn(hi)}}}")
+    w("e7_numbers.tex", "\n".join(mac))
+
+
 def e5():
     d = json.loads((R / "e5_tagger/eval.json").read_text())
     a = d["A_heldout_recipe"]
@@ -171,5 +225,5 @@ def e5():
 
 
 if __name__ == "__main__":
-    e1(); e2(); e3e4(); e3b(); e2b(); e6(); e5()
+    e1(); e2(); e3e4(); e3b(); e2b(); e6(); e7(); e5()
     print("wrote", sorted(p.name for p in G.iterdir()))

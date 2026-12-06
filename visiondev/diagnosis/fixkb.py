@@ -75,3 +75,30 @@ def format_candidates(per_tag: Dict[str, List[Dict]]) -> str:
             lines.append(f"  [{c['id']}] ({tag}, evidence: {c['evidence_level']}) {c['fix']} "
                          f"Expected: {c['expected_effect']}")
     return "\n".join(lines) or "  (none)"
+
+
+# Visual signals read from the VLM's own conclusion (post-hoc option, off by default): a small lexicon of photographic terms.
+# A term counts only if it is not negated in the few words before it ("no tint", "normal exposure", "not dark").
+_VISUAL_LEXICON = {
+    "dark_images": ["underexpos", "too dark", "very dark", "overall dark", "images are dark", "image is dark", "dark image", "low light",
+                    "low-light", "dim ", "poorly lit", "low brightness", "brightness is low", "lack of brightness", "low exposure"],
+    "colour_cast": ["colour cast", "color cast", "tint", "bluish", "yellowish", "reddish", "greenish", "orange cast", "colour shift", "color shift",
+                    "unnatural colo"],
+    "overlay": ["patch", "overlay", "watermark", "marker", "coloured square", "colored square", "colored box", "coloured box", "sticker",
+                "text on the image", "border"],
+}
+_NEGATORS = ("no ", "not ", "without ", "natural", "normal", "absence", "free of", "lack of any", "neither", "isn't", "aren't", "doesn't", "does not")
+
+
+def visual_signals(text: str) -> set:
+    """Signals ('dark_images', 'colour_cast', 'overlay') that the VLM's conclusion states positively. Used only when asked for."""
+    t = (text or "").lower()
+    found = set()
+    for sig, terms in _VISUAL_LEXICON.items():
+        for term in terms:
+            for m in re.finditer(re.escape(term), t):
+                before = t[max(0, m.start() - 40):m.start()]
+                if not any(n in before for n in _NEGATORS):
+                    found.add(sig)
+                    break
+    return found

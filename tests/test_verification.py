@@ -47,3 +47,11 @@ def test_verify_node_requests_revision_on_contradiction():
     st.iterations = 2
     st = graph.verify_node(st, _stats(), _curve(0.6, 0.7))
     assert not st.revision_needed
+
+
+def test_visual_signals_ignore_negated_mentions():
+    from visiondev.diagnosis.fixkb import visual_signals
+    assert visual_signals("The images are underexposed and dark overall.") == {"dark_images"}
+    assert visual_signals("A bluish tint covers every image, and a coloured square sits in the corner.") == {"colour_cast", "overlay"}
+    assert visual_signals("Exposure is normal, there is no tint and no overlay or watermark; the colour balance is natural.") == set()
+    assert visual_signals("") == set()
