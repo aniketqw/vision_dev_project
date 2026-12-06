@@ -122,3 +122,13 @@ train longer + cosine, BatchNorm + wider, erasing, brightness, colour jitter, bl
 The 32 px tagger is not applicable. A YOLO11n tagger (same architecture and recipe, faults scaled to 128 px, imgsz 128) is trained
 from Imagenette TRAIN images only and checked on held-out validation-set images (precision/recall, clean specificity). If it cannot be
 trained, the three corruption fault types are dropped from this addendum and that is reported.
+
+## Addendum 3b (written 2026-12-06, after the main Imagenette policy run, before the run it describes): prompt v2, post hoc
+The main run (shipped prompts, "v1") finished first: the VLM never chose a visual-fault card on the dark, patch and cast cases, and
+it described a dark image as clean. Reading the prompts showed two things we had not intended: they say "CIFAR-10 images, 32x32
+pixels", and the step-2 list of candidate causes (ambiguity, pose, clutter, wrong label, capacity) never mentions exposure,
+colour or overlays. A second run uses prompt v2 (VISIONDEV_PROMPT_VERSION=v2): dataset-neutral wording and a general image-quality
+checklist (exposure, colour balance, anything overlaid on the picture, blur, noise) in the observation step, and the same
+categories in the step-2 list. It is run on all 18 cases (3 VLM runs each, temperature 0.5) with the same outcome table. v1 remains the
+pre-registered result and is reported first; v2 is a post-hoc sensitivity analysis and is labelled as such, including the fact that
+its checklist names categories that overlap with the injected faults.

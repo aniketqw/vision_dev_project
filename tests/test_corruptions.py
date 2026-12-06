@@ -51,3 +51,19 @@ def test_augment_spec_sets_dose_and_severity_cap():
     assert (t.kind, t.p, t.smax) == ("blur", 0.25, 3)
     (d,) = C.train_augment("blur")
     assert (d.p, d.smax) == (0.5, 5)
+
+
+def test_visual_fault_cards_and_augmentations_are_executable():
+    from visiondev.diagnosis.fixkb import load_cards
+    ex = {c["id"]: c["apply"] for c in load_cards() if c.get("apply")}
+    for cid, aug in (("none-random-erasing-aug", "erasing"), ("none-brightness-jitter-aug", "brightness"), ("none-colorjitter-gray-aug", "colorjitter")):
+        assert ex[cid] == {"augment": aug} and C.train_augment(aug)
+    img = _img()
+    assert C.PILErase(p=1.0)(img).size == img.size and C.RandomChannelGain()(img).size == img.size
+
+
+def test_corruption_severity_scales_with_image_size():
+    big = Image.fromarray(np.random.RandomState(0).randint(0, 256, (128, 128, 3), dtype=np.uint8))
+    small = big.resize((32, 32))
+    d = lambda im, k: float(np.abs(np.asarray(C.corrupt(im, k, 3, seed=1), dtype=np.float32) - np.asarray(im, dtype=np.float32)).mean())
+    assert d(big, "blur") > 5 and d(small, "blur") > 5   # a 128 px blur is as damaging as a 32 px one, not a no-op
