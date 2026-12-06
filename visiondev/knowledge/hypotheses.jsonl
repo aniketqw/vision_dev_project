@@ -1,0 +1,12 @@
+{"id": "underexposed", "kind": "visual", "text": "the failing images are darker than the training images", "stat": "luminance", "sign": -1, "support": 0.8, "cards": ["none-brightness-jitter-aug"]}
+{"id": "overexposed", "kind": "visual", "text": "the failing images are brighter than the training images", "stat": "luminance", "sign": 1, "support": 0.8, "cards": ["none-brightness-jitter-aug"]}
+{"id": "colour_cast", "kind": "visual", "text": "the failing images have a colour tint that the training images lack", "stat": "channel_imbalance", "sign": 1, "support": 0.8, "cards": ["none-colorjitter-gray-aug"]}
+{"id": "low_contrast", "kind": "visual", "text": "the failing images have flatter contrast than the training images", "stat": "contrast", "sign": -1, "support": 0.8, "cards": ["none-brightness-jitter-aug", "none-colorjitter-gray-aug"]}
+{"id": "blurred", "kind": "visual", "text": "the failing images are blurrier than the training images", "stat": "laplacian_var", "sign": -1, "support": 0.8, "cards": ["blur-gaussian-aug-torchvision"]}
+{"id": "noisy", "kind": "visual", "text": "the failing images carry more pixel noise than the training images", "stat": "hf_residual", "sign": 1, "support": 0.8, "cards": ["noise-gaussian-aug"]}
+{"id": "compression_artifacts", "kind": "visual", "text": "the failing images show blocky compression artefacts", "stat": "blockiness", "sign": 1, "support": 0.8, "cards": ["jpeg-pil-roundtrip-aug", "pixelate-downscale-aug"]}
+{"id": "spurious_cue", "kind": "visual", "text": "a fixed image region predicts the label in the training data but not in the failing data (a shortcut such as a patch or watermark)", "stat": "shortcut", "sign": 1, "support": 0.4, "cards": ["none-random-erasing-aug", "none-colorjitter-gray-aug"]}
+{"id": "undertrained", "kind": "training", "text": "the accuracy curve is still rising when training stops", "stat": "undertrained_slope", "sign": 1, "support": 0.5, "cards": ["none-train-longer-cosine", "none-bn-wider-cnn"]}
+{"id": "overfitting", "kind": "training", "text": "validation loss rose while training loss kept falling", "stat": "overfit_signal", "sign": 1, "support": 0.3, "cards": ["none-crop-flip-aug", "none-label-smoothing"]}
+{"id": "label_noise", "kind": "training", "text": "many training labels are wrong", "stat": null, "sign": 1, "support": 0.0, "cards": ["none-label-smoothing"]}
+{"id": "capacity", "kind": "training", "text": "the network is too small for the task", "stat": null, "sign": 1, "support": 0.0, "cards": ["none-bn-wider-cnn"]}
