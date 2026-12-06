@@ -31,7 +31,7 @@ def test_distortion_cards_are_now_executable():
     from visiondev.diagnosis.fixkb import load_cards
     ex = {c["id"]: c["apply"] for c in load_cards() if c["apply"]}
     assert ex["blur-gaussian-aug-torchvision"] == {"augment": "blur"} and ex["jpeg-pil-roundtrip-aug"] == {"augment": "jpeg"}
-    assert len([c for c in load_cards() if c["apply"]]) == 8
+    assert len([c for c in load_cards() if c["apply"]]) == 11   # 8 original + erasing, brightness, colour jitter (Imagenette study)
 
 
 def test_paired_evaluation_has_21_conditions_and_is_deterministic():
