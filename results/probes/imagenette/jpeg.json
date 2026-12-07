@@ -1,0 +1,129 @@
+{
+ "case": "jpeg",
+ "dataset": "imagenette",
+ "fault": "jpeg",
+ "base_case": "jpeg",
+ "dev_accuracy": 0.614,
+ "n_fail": 386,
+ "probes": {
+  "none-brightness-jitter-aug": 0.3999999999999986,
+  "none-colorjitter-gray-aug": 0.7000000000000028,
+  "none-random-erasing-aug": 0.0,
+  "blur-gaussian-aug-torchvision": 34.25957361857097,
+  "noise-gaussian-aug": 0.0,
+  "jpeg-pil-roundtrip-aug": 1.6666666666666714,
+  "pixelate-downscale-aug": 7.439221700032551,
+  "none-train-longer-cosine": 0.0,
+  "none-crop-flip-aug": 0.7903507080078125,
+  "none-label-smoothing": 2.9890422735576423,
+  "none-bn-wider-cnn": 0.0
+ },
+ "verdicts": [
+  {
+   "id": "underexposed",
+   "verdict": "contradicted",
+   "d": -0.26955071091651917,
+   "cards": [
+    "none-brightness-jitter-aug"
+   ]
+  },
+  {
+   "id": "overexposed",
+   "verdict": "insufficient",
+   "d": 0.26955071091651917,
+   "cards": [
+    "none-brightness-jitter-aug"
+   ]
+  },
+  {
+   "id": "colour_cast",
+   "verdict": "contradicted",
+   "d": 0.05482142046093941,
+   "cards": [
+    "none-colorjitter-gray-aug"
+   ]
+  },
+  {
+   "id": "low_contrast",
+   "verdict": "insufficient",
+   "d": 0.4245169162750244,
+   "cards": [
+    "none-brightness-jitter-aug",
+    "none-colorjitter-gray-aug"
+   ]
+  },
+  {
+   "id": "blurred",
+   "verdict": "insufficient",
+   "d": 0.5873069763183594,
+   "cards": [
+    "blur-gaussian-aug-torchvision"
+   ]
+  },
+  {
+   "id": "noisy",
+   "verdict": "contradicted",
+   "d": -0.49868884682655334,
+   "cards": [
+    "noise-gaussian-aug"
+   ]
+  },
+  {
+   "id": "compression_artifacts",
+   "verdict": "supported",
+   "d": 1.8784819841384888,
+   "cards": [
+    "jpeg-pil-roundtrip-aug",
+    "pixelate-downscale-aug"
+   ]
+  },
+  {
+   "id": "spurious_cue",
+   "verdict": "contradicted",
+   "d": 0.0,
+   "cards": [
+    "none-random-erasing-aug",
+    "none-colorjitter-gray-aug"
+   ]
+  },
+  {
+   "id": "undertrained",
+   "verdict": "contradicted",
+   "d": -0.3000000000000078,
+   "cards": [
+    "none-train-longer-cosine",
+    "none-bn-wider-cnn"
+   ]
+  },
+  {
+   "id": "overfitting",
+   "verdict": "supported",
+   "d": 0.39517535400390624,
+   "cards": [
+    "none-crop-flip-aug",
+    "none-label-smoothing"
+   ]
+  },
+  {
+   "id": "label_noise",
+   "verdict": "insufficient",
+   "d": 0.0,
+   "cards": [
+    "none-label-smoothing"
+   ]
+  },
+  {
+   "id": "capacity",
+   "verdict": "insufficient",
+   "d": 0.0,
+   "cards": [
+    "none-bn-wider-cnn"
+   ]
+  }
+ ],
+ "seconds": {
+  "stats": 0.9082300662994385,
+  "probes": 18.31411123275757,
+  "total": 22.16680335998535
+ }
+}

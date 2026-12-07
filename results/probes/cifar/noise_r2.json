@@ -1,0 +1,129 @@
+{
+ "case": "noise_r2",
+ "dataset": "cifar",
+ "fault": "noise",
+ "base_case": "noise",
+ "dev_accuracy": 0.398,
+ "n_fail": 1204,
+ "probes": {
+  "none-brightness-jitter-aug": -0.4000000000000057,
+  "none-colorjitter-gray-aug": -0.6000000000000014,
+  "none-random-erasing-aug": 0.0,
+  "blur-gaussian-aug-torchvision": 0.0,
+  "noise-gaussian-aug": 44.33333333333333,
+  "jpeg-pil-roundtrip-aug": 0.0,
+  "pixelate-downscale-aug": 0.0,
+  "none-train-longer-cosine": 0.0,
+  "none-crop-flip-aug": 2.199123840332031,
+  "none-label-smoothing": 11.458941261119207,
+  "none-bn-wider-cnn": 0.0
+ },
+ "verdicts": [
+  {
+   "id": "underexposed",
+   "verdict": "contradicted",
+   "d": -0.08491204679012299,
+   "cards": [
+    "none-brightness-jitter-aug"
+   ]
+  },
+  {
+   "id": "overexposed",
+   "verdict": "contradicted",
+   "d": 0.08491204679012299,
+   "cards": [
+    "none-brightness-jitter-aug"
+   ]
+  },
+  {
+   "id": "colour_cast",
+   "verdict": "contradicted",
+   "d": -0.04267260059714317,
+   "cards": [
+    "none-colorjitter-gray-aug"
+   ]
+  },
+  {
+   "id": "low_contrast",
+   "verdict": "contradicted",
+   "d": -0.04187434911727905,
+   "cards": [
+    "none-brightness-jitter-aug",
+    "none-colorjitter-gray-aug"
+   ]
+  },
+  {
+   "id": "blurred",
+   "verdict": "contradicted",
+   "d": -5.74163818359375,
+   "cards": [
+    "blur-gaussian-aug-torchvision"
+   ]
+  },
+  {
+   "id": "noisy",
+   "verdict": "supported",
+   "d": 5.917717933654785,
+   "cards": [
+    "noise-gaussian-aug"
+   ]
+  },
+  {
+   "id": "compression_artifacts",
+   "verdict": "contradicted",
+   "d": -0.28212034702301025,
+   "cards": [
+    "jpeg-pil-roundtrip-aug",
+    "pixelate-downscale-aug"
+   ]
+  },
+  {
+   "id": "spurious_cue",
+   "verdict": "contradicted",
+   "d": 0.0,
+   "cards": [
+    "none-random-erasing-aug",
+    "none-colorjitter-gray-aug"
+   ]
+  },
+  {
+   "id": "undertrained",
+   "verdict": "contradicted",
+   "d": -3.6249999999999973,
+   "cards": [
+    "none-train-longer-cosine",
+    "none-bn-wider-cnn"
+   ]
+  },
+  {
+   "id": "overfitting",
+   "verdict": "supported",
+   "d": 1.0995619201660154,
+   "cards": [
+    "none-crop-flip-aug",
+    "none-label-smoothing"
+   ]
+  },
+  {
+   "id": "label_noise",
+   "verdict": "insufficient",
+   "d": 0.0,
+   "cards": [
+    "none-label-smoothing"
+   ]
+  },
+  {
+   "id": "capacity",
+   "verdict": "insufficient",
+   "d": 0.0,
+   "cards": [
+    "none-bn-wider-cnn"
+   ]
+  }
+ ],
+ "seconds": {
+  "stats": 0.16703319549560547,
+  "probes": 1.9308760166168213,
+  "total": 2.418275833129883
+ }
+}
